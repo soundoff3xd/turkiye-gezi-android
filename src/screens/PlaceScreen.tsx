@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Image, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import React, { useRef, useState } from 'react';
+import { Animated, Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Pressable } from '../components/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../i18n';
@@ -39,6 +39,9 @@ export default function PlaceScreen({ id, initialTab = 'ov' }: { id: string; ini
   const { distTo } = useLocation();
   const trip = useTrip();
   const ready = useDeferred(0);
+  const heroH = Math.round(width * 0.58);
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const titleOp = scrollY.interpolate({ inputRange: [heroH + 20, heroH + 70], outputRange: [0, 1], extrapolate: 'clamp' });
   const p = byId(id);
   if (!p) return <View style={{ flex: 1, backgroundColor: C.screen }}><Header onBack={pop} /><Empty title={t('Bu yer bulunamadı.')} /></View>;
   const s = stats(p.id), mine = posts.filter((x) => x.pid === p.id), media = mine.filter((x) => x.photo);
@@ -54,16 +57,19 @@ export default function PlaceScreen({ id, initialTab = 'ov' }: { id: string; ini
 
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
-      <Header onBack={pop} title={p.n} right={
+      <Header onBack={pop} title={p.n} titleOpacity={titleOp} right={
         <Pressable onPress={() => showOnMap({ id: p.id })} hitSlop={8} accessibilityRole="button"><Text style={{ color: C.accent, fontWeight: '800' }}>{t('Haritada gör')}</Text></Pressable>
       } />
-      {!ready ? <SkeletonPage /> : <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: insets.bottom + 40 }}>
+      {!ready ? <SkeletonPage /> : <Animated.ScrollView contentContainerStyle={{ padding: 18, paddingBottom: insets.bottom + 110 }} scrollEventThrottle={16}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: true })}>
         {/* fotoğrafa çift dokun: favorilere ekle (kalp patlar) */}
         <DoubleTapHeart onDouble={() => { if (!f) onToggle('favorites'); }} style={{ marginHorizontal: -18, marginTop: -18, marginBottom: 12 }}><PlaceHero id={p.id} width={width} height={Math.round(width * 0.58)} /></DoubleTapHeart>
         <Pressable onPress={() => push({ name: 'city', il: p.il, subs: [] })} hitSlop={6} accessibilityRole="link" accessibilityHint={t('İl merkezi')} style={{ alignSelf: 'flex-start' }}>
           <Text style={{ color: C.accent, fontSize: 12, fontWeight: '800', letterSpacing: 0.6 }}>{`${p.il} ›  ${t(catName(p.c))}`.toLocaleUpperCase(undefined)}</Text>
         </Pressable>
-        <Text style={{ color: C.ink, fontSize: 28, fontWeight: '800', marginTop: 4 }} accessibilityRole="header">{p.n}</Text>
+        {/* büyük başlık: kaydırınca solar ve küçülür, adı üst çubuğa geçer */}
+        <Animated.Text style={{ color: C.ink, fontSize: 28, fontWeight: '800', marginTop: 4, opacity: Animated.subtract(1, titleOp), transformOrigin: 'left',
+          transform: [{ scale: scrollY.interpolate({ inputRange: [heroH, heroH + 70], outputRange: [1, 0.9], extrapolate: 'clamp' }) }] } as any} accessibilityRole="header">{p.n}</Animated.Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
           {s.count ? (<><Stars value={s.rating} /><Text style={{ fontWeight: '800', color: C.ink }}>{num(s.rating, 1)}</Text><Text style={{ color: C.muted }}>{t('({1} yorum)', num(s.count))}</Text></>)
             : <Text style={{ color: C.muted }}>{t('Henüz puan yok')}</Text>}
@@ -74,11 +80,6 @@ export default function PlaceScreen({ id, initialTab = 'ov' }: { id: string; ini
         {distTo(p.lat, p.lng) != null && <Text style={{ color: C.ink, fontWeight: '700', marginTop: 4 }}>{`📍 ${t('Senden {1} uzakta', fmtDist(distTo(p.lat, p.lng) as number, num))}`}</Text>}
 
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 16 }}>
-          <Btn label={v ? `✓ ${t('Gittim')}` : t('Gittim mi?')} kind={v ? 'on' : 'out'} onPress={() => onToggle('visits')} style={{ flex: 1 }} />
-          <Btn label={f ? `♥ ${t('Favoride')}` : `♡ ${t('Favori')}`} kind={f ? 'on' : 'out'} onPress={() => onToggle('favorites')} style={{ flex: 1 }} />
-          <Btn label={t('Yol tarifi')} kind="pri" onPress={() => push({ name: 'route', id: p.id })} style={{ flex: 1 }} />
-        </View>
-        <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
           <Btn label={t('Yorum yaz')} onPress={() => push({ name: 'compose', id: p.id })} style={{ flex: 1 }} />
           <Btn label={t('Fotoğraf ekle')} onPress={() => push({ name: 'compose', id: p.id })} style={{ flex: 1 }} />
         </View>
@@ -148,7 +149,14 @@ export default function PlaceScreen({ id, initialTab = 'ov' }: { id: string; ini
             </View>
           ) : <Empty title={t('Henüz fotoğraf yok')} note={t('Çektiğin kareleri paylaş, gelecek gezginler ne bekleyeceğini görsün.')} action={t('Fotoğraf ekle')} onAction={() => push({ name: 'compose', id: p.id })} />
         )}
-      </ScrollView>}
+      </Animated.ScrollView>}
+      {/* başparmak bölgesi: ana eylemler ekranın altında sabit; en önemlisi (Yol tarifi) büyük ve belirgin */}
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingTop: 10, paddingBottom: insets.bottom + 10,
+        backgroundColor: C.bar, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.chipLine }}>
+        <Btn label={v ? `✓ ${t('Gittim')}` : t('Gittim mi?')} kind={v ? 'on' : 'out'} onPress={() => onToggle('visits')} style={{ flex: 1 }} />
+        <Btn label={f ? '♥' : '♡'} kind={f ? 'on' : 'out'} onPress={() => onToggle('favorites')} style={{ width: 54, paddingHorizontal: 0 }} />
+        <Btn label={`🧭 ${t('Yol tarifi')}`} kind="pri" onPress={() => push({ name: 'route', id: p.id })} style={{ flex: 1.5 }} />
+      </View>
       <CorrectionSheet placeId={p.id} open={fix} onClose={() => setFix(false)} />
     </View>
   );

@@ -1,10 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, Easing, Image, Pressable as RNPressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable, reduceMotion } from './Tap';
 import { feel } from '../lib/feel';
 import { C } from '../theme';
+import { useT } from '../i18n';
+import { useStore } from '../lib/store';
+import { useNav, useToast } from '../lib/ui';
+import { photoOf, photoSrc } from '../data/photos';
+import { catName } from '../data/catalog';
 
 /* 3. grup: sevilen küçük detaylar */
 
@@ -173,3 +178,63 @@ export function FloatIcon({ icon, size = 52 }: { icon: string; size?: number }) 
   );
 }
 export const fxStyles = StyleSheet.create({ abs: { position: 'absolute' } });
+
+/* =========================================================================
+   4. grup: basılı tutunca önizleme — arka plan yerin bulanık fotoğrafı olur, ortada önizleme kartı
+   ve hızlı düğmeler (Gittim, Favori, Rota) çıkar; karta dokununca yer sayfası açılır
+   ========================================================================= */
+let previewFn: ((id: string) => void) | null = null;
+export const showPreview = (id: string) => { feel.tap(); previewFn?.(id); };
+export function PreviewHost() {
+  const { t, num } = useT();
+  const { width } = useWindowDimensions();
+  const { byId, stats, visited, faved, toggle } = useStore();
+  const { push } = useNav();
+  const toast = useToast();
+  const [id, setId] = useState<string | null>(null);
+  const a = useRef(new Animated.Value(0)).current;
+  useEffect(() => { previewFn = (x) => { setId(x); a.setValue(0); Animated.spring(a, { toValue: 1, stiffness: 340, damping: 24, mass: 1, useNativeDriver: true }).start(); }; return () => { previewFn = null; }; }, [a]);
+  const close = (then?: () => void) => Animated.timing(a, { toValue: 0, duration: 160, useNativeDriver: true }).start(() => { setId(null); then?.(); });
+  const p = id ? byId(id) : undefined;
+  if (!p) return null;
+  const ph = photoOf(p.id), s = stats(p.id), v = visited.has(p.id), f = faved.has(p.id);
+  const tog = (k: 'visits' | 'favorites') => { const on = !(k === 'visits' ? visited : faved).has(p.id); feel.tap(); if (on) toast(k === 'visits' ? 'Gittiğin yerlere eklendi' : 'Favorilere eklendi'); toggle(k, p.id).catch(() => {}); };
+  const W = Math.min(360, width - 48);
+  return (
+    <View style={[StyleSheet.absoluteFill, { zIndex: 250, elevation: 45, alignItems: 'center', justifyContent: 'center' }]}>
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: a }]}>
+        {ph ? <Image source={photoSrc(ph.url(120))} blurRadius={18} style={StyleSheet.absoluteFill} resizeMode="cover" /> : null}
+        <RNPressable onPress={() => close()} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.6)' }]} accessibilityRole="button" accessibilityLabel={t('Kapat')} />
+      </Animated.View>
+      <Animated.View style={{ width: W, borderRadius: 24, overflow: 'hidden', backgroundColor: C.surface, opacity: a,
+        transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1] }) }, { translateY: a.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }] }}>
+        <Pressable scale={false} onPress={() => close(() => push({ name: 'place', id: p.id }))} accessibilityRole="button" accessibilityLabel={p.n}>
+          {ph ? <Image source={photoSrc(ph.url(W * 2))} style={{ width: W, height: Math.round(W * 0.62), backgroundColor: C.line }} resizeMode="cover" /> : null}
+          <View style={{ padding: 14 }}>
+            <Text style={{ color: C.accent, fontSize: 12, fontWeight: '800', letterSpacing: 0.6 }}>{`${p.il} · ${t(catName(p.c))}`.toLocaleUpperCase()}</Text>
+            <Text style={{ color: C.ink, fontSize: 22, fontWeight: '900', marginTop: 2 }} numberOfLines={2}>{p.n}</Text>
+            <Text style={{ color: C.muted, marginTop: 2 }}>{s.count ? `★ ${num(s.rating, 1)} · ${t('({1} yorum)', num(s.count))}` : t('Henüz puan yok')}</Text>
+          </View>
+        </Pressable>
+        <View style={{ flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.line }}>
+          {[
+            [v ? `✓ ${t('Gittim')}` : t('Gittim mi?'), () => tog('visits'), v],
+            [f ? `♥ ${t('Favoride')}` : `♡ ${t('Favori')}`, () => tog('favorites'), f],
+            [`🧭 ${t('Yol tarifi')}`, () => close(() => push({ name: 'route', id: p.id })), false],
+          ].map(([l, fn, on], i) => (
+            <Pressable key={i} onPress={fn as () => void} style={{ flex: 1, paddingVertical: 14, alignItems: 'center', borderLeftWidth: i ? StyleSheet.hairlineWidth : 0, borderLeftColor: C.line }} accessibilityRole="button">
+              <Text style={{ fontWeight: '800', color: on ? C.accent : C.ink }} numberOfLines={1}>{l as string}</Text>
+            </Pressable>
+          ))}
+        </View>
+      </Animated.View>
+    </View>
+  );
+}
+
+/* şekil değiştiren düğme zemini: basınca köşeler yuvarlaktan daha köşeliye yaylanarak geçer (Material 3 Expressive) */
+export function useMorph(h = 46) {
+  const r = useRef(new Animated.Value(0)).current;
+  const go = (v: number) => { if (!reduceMotion()) Animated.spring(r, { toValue: v, stiffness: 520, damping: v ? 26 : 14, mass: 1, useNativeDriver: false }).start(); };
+  return { r, radius: r.interpolate({ inputRange: [0, 1], outputRange: [h / 2, Math.min(14, h / 3.2)] }), onPressIn: () => go(1), onPressOut: () => go(0) };
+}

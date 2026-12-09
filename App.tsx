@@ -51,7 +51,7 @@ import { useInboxPoll } from './src/lib/inbox';
 import { parseLink } from './src/lib/share';
 import { usePush } from './src/lib/push';
 import { BadgeToastHost, showBadge, useIlMilestones } from './src/components/Cinema';
-import { BounceIcon, FlyHost } from './src/components/Fx';
+import { BounceIcon, FlyHost, PreviewHost } from './src/components/Fx';
 
 installCrashHandler();
 
@@ -156,6 +156,7 @@ function Shell() {
       </View>
       <StackHost stack={stack} onPop={pop} canDrag={(r: Route) => !NO_DRAG.has(r.name)} render={(r: Route) => <ErrorBoundary label={r.name} t={t}><ScreenM r={r} /></ErrorBoundary>} />
       <FlyHost />
+      <PreviewHost />
       <BadgeToastHost />
       <UpdateModal />
     </View>

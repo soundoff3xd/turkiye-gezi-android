@@ -1,6 +1,6 @@
 import React from 'react';
-import { ActivityIndicator, Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { FloatIcon } from './Fx';
+import { ActivityIndicator, Animated, Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { FloatIcon, showPreview, useMorph } from './Fx';
 import { Pressable } from './Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../i18n';
@@ -31,9 +31,13 @@ type BtnProps = { label: string; onPress: () => void; kind?: 'pri' | 'out' | 'on
 export function Btn({ label, onPress, kind = 'out', disabled, busy, style, small }: BtnProps) {
   const bg = kind === 'pri' ? C.accent : kind === 'on' ? C.solid : kind === 'ghost' ? 'transparent' : C.surface;
   const fg = kind === 'pri' || kind === 'on' ? '#FFFFFF' : C.ink;
+  // basınca köşeler yaylanarak değişir (zemin ayrı katmanda; dokunma alanı ve yerleşim aynı kalır)
+  const m = useMorph(small ? 38 : 46);
   return (
     <Pressable onPress={onPress} disabled={disabled || busy} accessibilityRole="button" accessibilityState={{ disabled: !!(disabled || busy), selected: kind === 'on' }}
-      style={({ pressed }) => [b.btn, small && b.small, { backgroundColor: bg }, kind === 'out' && b.out, (pressed || disabled) && { opacity: disabled ? 0.45 : 0.8 }, style]}>
+      onPressIn={m.onPressIn} onPressOut={m.onPressOut}
+      style={[b.btn, small && b.small, disabled && { opacity: 0.45 }, style]}>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: bg, borderRadius: m.radius }, kind === 'out' && b.out]} />
       {busy ? <ActivityIndicator color={fg} /> : <Text style={[b.txt, small && { fontSize: 14 }, { color: fg }]} numberOfLines={1}>{label}</Text>}
     </Pressable>
   );
@@ -48,7 +52,7 @@ export function Chip({ label, on, onPress, count }: { label: string; on?: boolea
 }
 
 /* üst başlık: geri düğmesi + başlık */
-export function Header({ title, onBack, right }: { title?: string; onBack?: () => void; right?: React.ReactNode }) {
+export function Header({ title, onBack, right, titleOpacity }: { title?: string; onBack?: () => void; right?: React.ReactNode; titleOpacity?: any }) {
   const insets = useSafeAreaInsets();
   const { t } = useT();
   return (
@@ -58,7 +62,8 @@ export function Header({ title, onBack, right }: { title?: string; onBack?: () =
           <Text style={{ fontSize: 24, color: C.ink, marginTop: -2 }}>‹</Text>
         </Pressable>
       ) : <View style={{ width: 8 }} />}
-      <Text style={b.htitle} numberOfLines={1} accessibilityRole="header">{title || ''}</Text>
+      {/* titleOpacity verilirse başlık, sayfadaki büyük başlık kaydırılıp kaybolunca belirir (küçülen büyük başlık) */}
+      <Animated.Text style={[b.htitle, titleOpacity != null && { opacity: titleOpacity, transform: [{ translateY: titleOpacity.interpolate({ inputRange: [0, 1], outputRange: [8, 0] }) }] }]} numberOfLines={1} accessibilityRole="header">{title || ''}</Animated.Text>
       <View style={{ minWidth: 40, alignItems: 'flex-end' }}>{right}</View>
     </View>
   );
@@ -83,7 +88,7 @@ export function PlaceRow({ p, onPress, hot, dist }: { p: Place; onPress: () => v
   const { stats } = useStore();
   const s = stats(p.id);
   return (
-    <Pressable onPress={onPress} style={({ pressed }) => [b.row, pressed && { backgroundColor: C.line }]} accessibilityRole="button">
+    <Pressable onPress={onPress} onLongPress={() => showPreview(p.id)} delayLongPress={380} style={({ pressed }) => [b.row, pressed && { backgroundColor: C.line }]} accessibilityRole="button" accessibilityHint={t('Basılı tut: önizleme')}>
       <View style={{ marginRight: 12 }}><PlaceThumb p={p} /></View>
       <View style={{ flex: 1 }}>
         <Text style={b.rowN}>{p.n}</Text>

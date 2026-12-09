@@ -10,6 +10,7 @@ import { usePrefs, forYouGroups } from '../lib/prefs';
 import { inSeason, bestMonths, monthsText } from '../lib/season';
 import { sunTimes, trClock } from '../lib/sun';
 import { feel } from '../lib/feel';
+import { showPreview } from './Fx';
 import { photoOf, photoSrc } from '../data/photos';
 import { groupOf, catName, type Place } from '../data/catalog';
 import { isOpenNow, useHours } from './Extras4';
@@ -129,7 +130,7 @@ function Card({ p, i, x, onPress }: { p: Place; i: number; x: InstanceType<typeo
       { rotateY: x.interpolate({ inputRange: r, outputRange: ['-22deg', '-16deg', '0deg', '16deg', '22deg'], extrapolate: 'clamp' }) },
       { scale: x.interpolate({ inputRange: r, outputRange: [0.8, 0.88, 1, 0.88, 0.8], extrapolate: 'clamp' }) },
     ] }}>
-      <Pressable onPress={onPress} style={{ flex: 1, borderRadius: 22, overflow: 'hidden', backgroundColor: C.line }} accessibilityRole="button" accessibilityLabel={p.n}>
+      <Pressable onPress={onPress} onLongPress={() => showPreview(p.id)} delayLongPress={380} style={{ flex: 1, borderRadius: 22, overflow: 'hidden', backgroundColor: C.line }} accessibilityRole="button" accessibilityLabel={p.n}>
         <Image source={photoSrc(ph.url(330))} style={StyleSheet.absoluteFill} resizeMode="cover" />
         <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none">
           <Defs><LinearGradient id={`cg${i}`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0.5" stopColor="#000" stopOpacity={0} /><Stop offset="1" stopColor="#000" stopOpacity={0.7} /></LinearGradient></Defs>
@@ -396,7 +397,7 @@ export function CityHero({ il }: { il: string }) {
       {top.length > 1 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 16 }}>
           {top.map((p) => (
-            <Pressable key={p.id} onPress={() => push({ name: 'place', id: p.id })} style={{ width: 132, height: 168, borderRadius: R.lg, overflow: 'hidden', backgroundColor: C.line }} accessibilityRole="button" accessibilityLabel={p.n}>
+            <Pressable key={p.id} onPress={() => push({ name: 'place', id: p.id })} onLongPress={() => showPreview(p.id)} delayLongPress={380} style={{ width: 132, height: 168, borderRadius: R.lg, overflow: 'hidden', backgroundColor: C.line }} accessibilityRole="button" accessibilityLabel={p.n}>
               <Image source={photoSrc(photoOf(p.id)!.url(330))} style={StyleSheet.absoluteFill} resizeMode="cover" />
               <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 8, backgroundColor: 'rgba(0,0,0,0.45)' }}>
                 <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 13 }} numberOfLines={2}>{`${visited.has(p.id) ? '✓ ' : ''}${p.n}`}</Text>

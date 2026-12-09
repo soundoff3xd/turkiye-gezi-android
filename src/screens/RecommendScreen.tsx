@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useMemo, useRef, useState } from 'react';
+import { Animated, Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { CityHero } from '../components/Cinema';
 import { Pressable } from '../components/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -106,11 +106,16 @@ export function CityScreen({ il, subs }: { il: string; subs: string[] }) {
   const plan = useMemo(() => planCity(places, stats, il, subs, days, pos), [places, stats, il, subs, days, pos]);
   const cur = plan.days[Math.min(day, plan.days.length - 1)] || [];
   const all = useMemo(() => places.filter((p) => p.il === il).sort((a, b) => Number(subs.includes(b.c)) - Number(subs.includes(a.c))), [places, il, subs]);
+  // il adı büyük görselde; kaydırıp geçince üst çubuğa yerleşir
+  const { width: cw } = useWindowDimensions();
+  const cityY = useRef(new Animated.Value(0)).current;
+  const cityTitle = cityY.interpolate({ inputRange: [cw * 0.72 - 60, cw * 0.72 - 10], outputRange: [0, 1], extrapolate: 'clamp' });
 
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
-      <Header onBack={pop} title={il} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }}>
+      <Header onBack={pop} title={il} titleOpacity={cityTitle} />
+      <Animated.ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }} scrollEventThrottle={16}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: cityY } } }], { useNativeDriver: true })}>
         <CityHero il={il} />
         {subs.length > 0 && <Text style={{ color: C.muted }}>{subs.map((k) => t(catName(k))).join(' · ')}</Text>}
         <Text style={[b.h2, { marginTop: 10 }]}>{t('Gezi planı')}</Text>
@@ -163,7 +168,7 @@ export function CityScreen({ il, subs }: { il: string; subs: string[] }) {
         <View style={{ marginHorizontal: -16 }}>
           {all.slice(0, 40).map((p) => <PlaceRow key={p.id} p={p} onPress={() => push({ name: 'place', id: p.id })} />)}
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
     </View>
   );
 }
