@@ -238,3 +238,43 @@ export function useMorph(h = 46) {
   const go = (v: number) => { if (!reduceMotion()) Animated.spring(r, { toValue: v, stiffness: 520, damping: v ? 26 : 14, mass: 1, useNativeDriver: false }).start(); };
   return { r, radius: r.interpolate({ inputRange: [0, 1], outputRange: [h / 2, Math.min(14, h / 3.2)] }), onPressIn: () => go(1), onPressOut: () => go(0) };
 }
+
+/* =========================================================================
+   Yerinden açılan katman: açıldığı yere göre (köşe/kenar) büyüyerek gelir (origin-aware).
+   origin: 'tr' sağ üst, 'br' sağ alt, 't' üst, 'b' alt, 'c' orta; delay ile sıralı giriş
+   ========================================================================= */
+export function Pop({ children, origin = 'c', delay = 0, from = 0.9, style, pointerEvents }: { children: React.ReactNode; origin?: 'c' | 't' | 'b' | 'tr' | 'tl' | 'br' | 'bl'; delay?: number; from?: number; style?: any; pointerEvents?: any }) {
+  const a = useRef(new Animated.Value(reduceMotion() ? 1 : 0)).current;
+  const [sz, setSz] = useState({ w: 0, h: 0 });
+  useEffect(() => { if (!reduceMotion()) Animated.spring(a, { toValue: 1, delay, stiffness: 380, damping: 26, mass: 1, useNativeDriver: true }).start(); }, [a, delay]);
+  const ox = origin.includes('r') ? sz.w / 2 : origin.includes('l') ? -sz.w / 2 : 0;
+  const oy = origin.includes('b') ? sz.h / 2 : origin.includes('t') ? -sz.h / 2 : 0;
+  return (
+    <Animated.View pointerEvents={pointerEvents} onLayout={(e) => { const { width: w, height: h } = e.nativeEvent.layout; if (w !== sz.w || h !== sz.h) setSz({ w, h }); }}
+      style={[style, { opacity: a.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }), transform: [
+        { translateX: a.interpolate({ inputRange: [0, 1], outputRange: [ox * (1 - from), 0] }) },
+        { translateY: a.interpolate({ inputRange: [0, 1], outputRange: [oy * (1 - from) + (origin === 'c' ? 8 : 0), 0] }) },
+        { scale: a.interpolate({ inputRange: [0, 1], outputRange: [from, 1] }) },
+      ] }]}>
+      {children}
+    </Animated.View>
+  );
+}
+
+/* haritada nabız gibi atan halka: konumun ve seçili yerin etrafında (yerel sürücüde, pil dostu) */
+export function PulseRing({ color, size = 44, rings = 2, period = 1900 }: { color: string; size?: number; rings?: number; period?: number }) {
+  const vs = useRef(Array.from({ length: rings }, () => new Animated.Value(0))).current;
+  useEffect(() => {
+    if (reduceMotion()) return;
+    const ls = vs.map((v, i) => Animated.loop(Animated.sequence([Animated.delay((period / rings) * i), Animated.timing(v, { toValue: 1, duration: period, easing: Easing.out(Easing.quad), useNativeDriver: true }), Animated.timing(v, { toValue: 0, duration: 0, useNativeDriver: true })])));
+    ls.forEach((l) => l.start()); return () => ls.forEach((l) => l.stop());
+  }, [vs, period, rings]);
+  return (
+    <View pointerEvents="none" style={{ width: size * 2.4, height: size * 2.4, alignItems: 'center', justifyContent: 'center' }}>
+      {vs.map((v, i) => (
+        <Animated.View key={i} style={{ position: 'absolute', width: size, height: size, borderRadius: size / 2, borderWidth: 2, borderColor: color, backgroundColor: color + '22',
+          opacity: v.interpolate({ inputRange: [0, 0.15, 1], outputRange: [0, 0.75, 0] }), transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.45, 2.3] }) }] }} />
+      ))}
+    </View>
+  );
+}

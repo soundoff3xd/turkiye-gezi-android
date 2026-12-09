@@ -1,9 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Keyboard, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Animated, FlatList, Keyboard, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { Pressable } from '../components/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { Camera, GeoJSONSource, Images, Layer, Map, type CameraRef } from '@maplibre/maplibre-react-native';
+import { Camera, GeoJSONSource, Images, Layer, Map, Marker, type CameraRef } from '@maplibre/maplibre-react-native';
 import { LANDMARKS, MARKER_IMAGES, markerOf } from '../data/markers';
 import { DEFAULT_LAYERS, useMapStyle, type MapLayers } from '../lib/mapstyle';
 import { useT } from '../i18n';
@@ -14,6 +14,8 @@ import { useNav, useNavState, useToast } from '../lib/ui';
 import { REGIONS, catName, fold, type Place } from '../data/catalog';
 import PlaceSheet from '../components/PlaceSheet';
 import AccountMenu from '../components/AccountMenu';
+import { Pop, PulseRing, showPreview } from '../components/Fx';
+import { feel } from '../lib/feel';
 import { C, R, isDark, shadow } from '../theme';
 
 /* Web sitesindeki gerçek haritanın aynısı: OpenFreeMap (ücretsiz, anahtarsız) */
@@ -24,6 +26,16 @@ export const MAP_STYLES: Record<string, [string, string, string]> = {
   sat: ['Uydu', 'https://tiles.openfreemap.org/styles/liberty', '#1B2A2E'],
 };
 export const MAP_STYLE = MAP_STYLES.std[1];
+/* yaylanarak kayan küçük anahtar */
+function Toggle({ on }: { on: boolean }) {
+  const a = useRef(new Animated.Value(on ? 1 : 0)).current;
+  useEffect(() => { Animated.spring(a, { toValue: on ? 1 : 0, stiffness: 500, damping: 24, mass: 1, useNativeDriver: true }).start(); }, [on, a]);
+  return (
+    <View style={[s.sw, on && { backgroundColor: C.accent }]}>
+      <Animated.View style={[s.knob, { transform: [{ translateX: a.interpolate({ inputRange: [0, 1], outputRange: [0, 18] }) }] }]} />
+    </View>
+  );
+}
 const TR_BOUNDS: [number, number, number, number] = [25.7, 35.8, 44.8, 42.2];
 const PLACE_ZOOM = 13.5;
 
@@ -113,9 +125,9 @@ export default function MapScreen() {
   }
 
   function fly(lng: number, lat: number) {
-    cam.current?.flyTo({ center: [lng, lat], zoom: PLACE_ZOOM, duration: 900, padding: { top: topH, right: 0, left: 0, bottom: height * 0.45 } });
+    cam.current?.flyTo({ center: [lng, lat], zoom: PLACE_ZOOM, duration: 900, padding: { top: topH, right: 0, left: 0, bottom: height * 0.5 } });
   }
-  function select(p: Place) { Keyboard.dismiss(); setSearching(false); setQ(''); setPin(null); setSel(p.id); fly(p.lng, p.lat); }
+  function select(p: Place) { Keyboard.dismiss(); feel.tap(); setSearching(false); setQ(''); setPin(null); setSel(p.id); fly(p.lng, p.lat); }
 
   // başka ekrandan "Haritada gör" gelince
   useEffect(() => {
@@ -129,7 +141,7 @@ export default function MapScreen() {
   }, [focus?.ts]);
 
   function pickRegion(i: number) {
-    setReg(i); setSel(null); setPin(null);
+    feel.focus(); setReg(i); setSel(null); setPin(null);
     const ps = i < 0 ? [] : places.filter((p) => p.r === i);
     const bb: [number, number, number, number] = ps.length ? [Math.min(...ps.map((p) => p.lng)), Math.min(...ps.map((p) => p.lat)), Math.max(...ps.map((p) => p.lng)), Math.max(...ps.map((p) => p.lat))] : TR_BOUNDS;
     cam.current?.fitBounds(bb, { padding: { top: topH + 16, right: 32, bottom: insets.bottom + 140, left: 32 }, duration: 800 });
@@ -185,9 +197,11 @@ export default function MapScreen() {
             paint={{ 'text-color': '#FFFFFF', 'text-halo-color': C.ink, 'text-halo-width': 4 }} />
         </GeoJSONSource>
         <GeoJSONSource id="me" data={meData}>
-          <Layer type="circle" id="me-halo" paint={{ 'circle-radius': 18, 'circle-color': '#1F6FEB', 'circle-opacity': 0.18 }} />
           <Layer type="circle" id="me-dot" paint={{ 'circle-radius': 8, 'circle-color': '#1F6FEB', 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 3 }} />
         </GeoJSONSource>
+        {/* canlı konum: nabız gibi atan mavi halka; seçili yer: vurgu renginde halka */}
+        {pos && <Marker id="me-pulse" lngLat={[pos.lng, pos.lat]} anchor="center"><PulseRing color="#1F6FEB" size={22} /></Marker>}
+        {place && <Marker key={place.id} id="sel-pulse" lngLat={[place.lng, place.lat]} anchor="center"><PulseRing color={C.accent} size={30} rings={2} period={2200} /></Marker>}
         <GeoJSONSource id="pin" data={pinData}>
           <Layer type="circle" id="pin-dot" paint={{ 'circle-color': C.ok, 'circle-radius': 11, 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 3 }} />
         </GeoJSONSource>
@@ -206,16 +220,18 @@ export default function MapScreen() {
           <AccountMenu />
         </View>
         {searching && q.trim().length > 0 ? (
-          <View style={s.results}>
+          <Pop origin="t" from={0.96} style={s.results}>
             {matches.length ? (
               <FlatList data={matches} keyExtractor={(p) => p.id} keyboardShouldPersistTaps="handled"
-                renderItem={({ item: p }) => (
-                  <Pressable onPress={() => select(p)} style={({ pressed }) => [s.res, pressed && { backgroundColor: C.line }]}>
-                    <Text style={s.resName}>{p.n}</Text><Text style={s.resSub}>{`${p.il} · ${t(catName(p.c))}`}</Text>
-                  </Pressable>
+                renderItem={({ item: p, index }) => (
+                  <Pop origin="t" delay={Math.min(index, 6) * 28} from={0.98}>
+                    <Pressable onPress={() => select(p)} onLongPress={() => showPreview(p.id)} delayLongPress={380} style={({ pressed }: any) => [s.res, pressed && { backgroundColor: C.line }]}>
+                      <Text style={s.resName}>{p.n}</Text><Text style={s.resSub}>{`${p.il} · ${t(catName(p.c))}`}</Text>
+                    </Pressable>
+                  </Pop>
                 )} />
-            ) : <Text style={[s.resSub, { padding: 16 }]}>{t('Sonuç bulunamadı.')}</Text>}
-          </View>
+            ) : <View style={{ padding: 16, alignItems: 'center' }}><Text style={{ fontSize: 30 }}>🔍</Text><Text style={[s.resSub, { marginTop: 4 }]}>{t('Sonuç bulunamadı.')}</Text></View>}
+          </Pop>
         ) : (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips} keyboardShouldPersistTaps="handled">
             {[-1, ...REGIONS.map((_, i) => i)].map((i) => (
@@ -228,30 +244,30 @@ export default function MapScreen() {
       </View>
 
       {!place && (
-        <View style={s.tools} pointerEvents="box-none">
+        <Pop origin="br" from={0.6} style={s.tools} pointerEvents="box-none">
           <Pressable onPress={() => setLayers((v) => !v)} style={[s.round, layers && { backgroundColor: C.solid }]} accessibilityRole="button" accessibilityLabel={t('Harita stili')} accessibilityState={{ expanded: layers }}>
             <Text style={{ fontSize: 19 }}>🗺</Text>
           </Pressable>
           <Pressable onPress={locate} style={s.round} accessibilityRole="button" accessibilityLabel={t('Konumum')}>
             <Text style={{ fontSize: 20, color: '#1F6FEB' }}>◎</Text>
           </Pressable>
-        </View>
+        </Pop>
       )}
       {place ? (
         <PlaceSheet place={place} bottom={8} onToggle={onToggle} onClose={() => setSel(null)} onMore={() => push({ name: 'place', id: place.id })} />
       ) : (
-        <View style={s.bar}>
+        <Pop origin="b" from={0.94} style={s.bar}>
           <Text style={s.barTxt} numberOfLines={1}>{offline ? `📴 ${t('Çevrimdışı: kayıtlı bilgiler gösteriliyor')}` : `${t('{1} yer', num(shown.length))} · ${reg < 0 ? t('Tüm Türkiye') : t(REGIONS[reg])}`}</Text>
           {error ? <Pressable onPress={reload} hitSlop={8}><Text style={[s.barTxt, { color: C.accent }]}>{t('Yeniden dene')}</Text></Pressable>
             : <Text style={[s.barTxt, { color: C.muted, fontWeight: '500' }]}>{t('Bir yere dokun')}</Text>}
-        </View>
+        </Pop>
       )}
 
       {/* harita stili: sağ alttaki düğmenin yanında açılan küçük pencere (web sitesindeki gibi) */}
       {layers && !place && (
         <>
           <Pressable style={StyleSheet.absoluteFill} onPress={() => setLayers(false)} accessibilityLabel={t('Kapat')} />
-          <View style={s.pop}>
+          <Pop origin="br" from={0.85} style={s.pop}>
             <Text style={s.popH}>{t('Harita stili')}</Text>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
               {Object.entries(MAP_STYLES).map(([k, [l, , bg]]) => (
@@ -268,10 +284,10 @@ export default function MapScreen() {
             {([['prov', 'İl sınırları'], ['labels', 'İl adları'], ['lakes', 'Göller']] as [keyof MapLayers, string][]).map(([k, l]) => (
               <Pressable key={k} onPress={() => flipLayer(k)} style={s.lrow} accessibilityRole="switch" accessibilityState={{ checked: lay[k] }}>
                 <Text style={{ flex: 1, fontSize: 15, color: C.ink, fontWeight: '600' }} numberOfLines={1}>{t(l)}</Text>
-                <View style={[s.sw, lay[k] && { backgroundColor: C.accent }]}><View style={[s.knob, lay[k] && { alignSelf: 'flex-end' }]} /></View>
+                <Toggle on={lay[k]} />
               </Pressable>
             ))}
-          </View>
+          </Pop>
         </>
       )}
     </View>
