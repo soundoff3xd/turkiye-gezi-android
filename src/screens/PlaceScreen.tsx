@@ -17,6 +17,9 @@ import { HoursBox, MosqueBox } from '../components/Extras4';
 import { AddToShared, BlueFlagBox, PhotoSpotBox } from '../components/Extras5';
 import { Dishes, MuseumBox, NearbyFood, PlaceHero, SeasonBox } from '../components/Extras';
 import { SkeletonPage, useDeferred } from '../components/Anim';
+import { DoubleTapHeart, flyTo } from '../components/Fx';
+import { peekOrigin } from '../components/Tap';
+import { photoOf } from '../data/photos';
 import { useTrip } from '../lib/trip';
 import { sharePlace } from '../lib/share';
 import { REGIONS, catName } from '../data/catalog';
@@ -55,7 +58,8 @@ export default function PlaceScreen({ id, initialTab = 'ov' }: { id: string; ini
         <Pressable onPress={() => showOnMap({ id: p.id })} hitSlop={8} accessibilityRole="button"><Text style={{ color: C.accent, fontWeight: '800' }}>{t('Haritada gör')}</Text></Pressable>
       } />
       {!ready ? <SkeletonPage /> : <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: insets.bottom + 40 }}>
-        <View style={{ marginHorizontal: -18, marginTop: -18, marginBottom: 12 }}><PlaceHero id={p.id} width={width} height={Math.round(width * 0.58)} /></View>
+        {/* fotoğrafa çift dokun: favorilere ekle (kalp patlar) */}
+        <DoubleTapHeart onDouble={() => { if (!f) onToggle('favorites'); }} style={{ marginHorizontal: -18, marginTop: -18, marginBottom: 12 }}><PlaceHero id={p.id} width={width} height={Math.round(width * 0.58)} /></DoubleTapHeart>
         <Pressable onPress={() => push({ name: 'city', il: p.il, subs: [] })} hitSlop={6} accessibilityRole="link" accessibilityHint={t('İl merkezi')} style={{ alignSelf: 'flex-start' }}>
           <Text style={{ color: C.accent, fontSize: 12, fontWeight: '800', letterSpacing: 0.6 }}>{`${p.il} ›  ${t(catName(p.c))}`.toLocaleUpperCase(undefined)}</Text>
         </Pressable>
@@ -80,7 +84,7 @@ export default function PlaceScreen({ id, initialTab = 'ov' }: { id: string; ini
         </View>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
           <Btn label={trip.has(p.id) ? `✓ ${t('Gezi listende')}` : `＋ ${t('Gezi listeme ekle')}`} kind={trip.has(p.id) ? 'on' : 'out'} style={{ flex: 1 }}
-            onPress={() => { if (trip.has(p.id)) { trip.remove(p.id); toast('Gezi listenden çıkarıldı'); } else if (trip.add(p.id)) toast('Gezi listene eklendi'); else toast('Gezi listen dolu (en fazla {1} yer).', 24); }} />
+            onPress={() => { if (trip.has(p.id)) { trip.remove(p.id); toast('Gezi listenden çıkarıldı'); } else if (trip.add(p.id)) { const o = peekOrigin(), ph = photoOf(p.id); flyTo('plan', o ? { x: o.x + o.w / 2, y: o.y + o.h / 2 } : { x: width / 2, y: 400 }, ph?.url(120), t('Gezi listen · {1} durak', num(trip.ids.length + 1))); toast('Gezi listene eklendi'); } else toast('Gezi listen dolu (en fazla {1} yer).', 24); }} />
           <Btn label={`↗ ${t('Yeri paylaş')}`} onPress={() => sharePlace(p, t)} style={{ flex: 1 }} />
         </View>
         <Btn small kind="ghost" label={`👥 ${t('Ortak listeye ekle')}`} onPress={() => setShared(true)} style={{ marginTop: 4 }} />

@@ -51,6 +51,7 @@ import { useInboxPoll } from './src/lib/inbox';
 import { parseLink } from './src/lib/share';
 import { usePush } from './src/lib/push';
 import { BadgeToastHost, showBadge, useIlMilestones } from './src/components/Cinema';
+import { BounceIcon, FlyHost } from './src/components/Fx';
 
 installCrashHandler();
 
@@ -148,12 +149,13 @@ function Shell() {
         <TabIndicator index={Math.max(0, order)} count={TABS.length} color={C.accent} />
         {TABS.map(([k, icon, label]) => (
           <Pressable key={k} onPress={() => { reset(); setTab(k); }} style={s.tab} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} accessibilityLabel={t(label)}>
-            <Text style={{ fontSize: 20, opacity: tab === k ? 1 : 0.55 }}>{icon}</Text>
+            <BounceIcon tab={k} on={tab === k}><Text style={{ fontSize: 20, opacity: tab === k ? 1 : 0.55 }}>{icon}</Text></BounceIcon>
             <Text style={[s.tabTxt, tab === k && { color: C.accent }]} numberOfLines={1}>{t(label)}</Text>
           </Pressable>
         ))}
       </View>
       <StackHost stack={stack} onPop={pop} canDrag={(r: Route) => !NO_DRAG.has(r.name)} render={(r: Route) => <ErrorBoundary label={r.name} t={t}><ScreenM r={r} /></ErrorBoundary>} />
+      <FlyHost />
       <BadgeToastHost />
       <UpdateModal />
     </View>

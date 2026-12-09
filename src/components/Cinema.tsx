@@ -9,7 +9,7 @@ import { useNav } from '../lib/ui';
 import { usePrefs, forYouGroups } from '../lib/prefs';
 import { inSeason, bestMonths, monthsText } from '../lib/season';
 import { sunTimes, trClock } from '../lib/sun';
-import { sfx } from '../lib/sfx';
+import { feel } from '../lib/feel';
 import { photoOf, photoSrc } from '../data/photos';
 import { groupOf, catName, type Place } from '../data/catalog';
 import { isOpenNow, useHours } from './Extras4';
@@ -209,7 +209,7 @@ export function CinemaHero({ top, compact }: { top: React.ReactNode; compact?: b
   useEffect(() => {
     const id = x.addListener(({ value }) => {
       const i = Math.round(value / ITEM);
-      if (i !== curRef.current) { const sameP = N && i % N === curRef.current % N; curRef.current = i; setCur(i); if (!sameP) sfx.tick(); }
+      if (i !== curRef.current) { const sameP = N && i % N === curRef.current % N; curRef.current = i; setCur(i); if (!sameP) feel.focus(); }
     });
     return () => x.removeListener(id);
   }, [x, N]);
@@ -288,7 +288,7 @@ export function BadgeToastHost() {
   const next = () => {
     const n = queue.current.shift(); if (!n) { busy.current = false; return; }
     busy.current = true; setM(n); y.setValue(0); shine.setValue(0); medal.setValue(0);
-    sfx.chime();
+    feel.badge();
     Animated.sequence([
       Animated.parallel([
         Animated.spring(y, { toValue: 1, stiffness: 260, damping: 20, mass: 1, useNativeDriver: true }),
@@ -437,7 +437,7 @@ export function YearStory({ slides, onDone }: { slides: StorySlide[]; onDone: ()
     setI(n);
   };
   useEffect(() => {
-    run(0); sfx.tick();
+    run(0); feel.focus();
     pop.setValue(0); Animated.spring(pop, { toValue: 1, stiffness: 220, damping: 16, mass: 1, useNativeDriver: true }).start();
     // büyük sayı sıfırdan sayarak gelir
     const big = slides[i]?.big; setCount(0);

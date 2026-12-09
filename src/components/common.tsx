@@ -1,5 +1,6 @@
 import React from 'react';
 import { ActivityIndicator, Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { FloatIcon } from './Fx';
 import { Pressable } from './Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../i18n';
@@ -63,9 +64,10 @@ export function Header({ title, onBack, right }: { title?: string; onBack?: () =
   );
 }
 
-export function Empty({ title, note, action, onAction }: { title: string; note?: string; action?: string; onAction?: () => void }) {
+export function Empty({ title, note, action, onAction, icon = '🧭' }: { title: string; note?: string; action?: string; onAction?: () => void; icon?: string }) {
   return (
     <View style={b.empty}>
+      {!!icon && <FloatIcon icon={icon} />}
       <Text style={b.emptyT}>{title}</Text>
       {!!note && <Text style={b.note}>{note}</Text>}
       {!!action && onAction && <Btn label={action} kind="pri" onPress={onAction} style={{ marginTop: 12, alignSelf: 'stretch' }} />}

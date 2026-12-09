@@ -10,6 +10,8 @@ import { AccessibilityInfo, Animated, Pressable as RNPressable, StyleSheet } fro
 export type Origin = { x: number; y: number; w: number; h: number; t: number };
 let lastOrigin: Origin | null = null;
 /* son 700 ms içinde basılan öğenin yeri (yoksa null); bir kez alınır */
+/* son basılan öğenin yeri (silmeden) */
+export const peekOrigin = (): Origin | null => (lastOrigin && Date.now() - lastOrigin.t < 1500 ? lastOrigin : null);
 export function takeOrigin(): Origin | null {
   const o = lastOrigin; lastOrigin = null;
   return o && Date.now() - o.t < 700 ? o : null;
@@ -51,4 +53,4 @@ export const Pressable = React.forwardRef((props: any, ref: any) => {
       }}
       style={[resolved, anim && { transform: [...(Array.isArray(flat.transform) ? flat.transform : []), { scale: sc }] }]} />
   );
-}) as unknown as typeof RNPressable;
+}) as unknown as React.ComponentType<any>;

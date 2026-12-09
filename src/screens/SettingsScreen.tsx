@@ -8,6 +8,7 @@ import { useUnread } from '../lib/inbox';
 import { Header } from '../components/common';
 import { C, R, isDark } from '../theme';
 import { useSfxOn } from '../lib/sfx';
+import { useHapOn } from '../lib/feel';
 
 /* Ayarlar: bildirimler, dil, temalar, gizlilik ve yardım (hesap menüsünden taşındı) */
 export default function SettingsScreen() {
@@ -16,6 +17,7 @@ export default function SettingsScreen() {
   const { pop, push } = useNav();
   const unread = useUnread();
   const [sfxOn, setSfx] = useSfxOn();
+  const [hapOn, setHap] = useHapOn();
   const rows: [string, string, () => void, string?, boolean?][] = [
     ['🔔', 'Bildirimler', () => push({ name: 'inbox' }), unread ? String(unread) : undefined, true],
     ['🌐', 'Dil', () => push({ name: 'lang' }), LANGS[lang]],
@@ -45,6 +47,14 @@ export default function SettingsScreen() {
               <Text style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>{t('Kart değişince hafif tık, rozet kazanınca zil')}</Text>
             </View>
             <Switch value={sfxOn} onValueChange={setSfx} trackColor={{ true: C.accent, false: C.chipLine }} thumbColor="#FFFFFF" />
+          </Pressable>
+          <Pressable onPress={() => setHap(!hapOn)} style={[s.row, s.line]} accessibilityRole="switch" accessibilityState={{ checked: hapOn }}>
+            <Text style={s.icon}>📳</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={s.label}>{t('Titreşim')}</Text>
+              <Text style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>{t('Kart değişince ve rozet kazanınca kısa titreşim')}</Text>
+            </View>
+            <Switch value={hapOn} onValueChange={setHap} trackColor={{ true: C.accent, false: C.chipLine }} thumbColor="#FFFFFF" />
           </Pressable>
         </View>
       </ScrollView>

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { FlatList, ScrollView, Text, TextInput, View } from 'react-native';
+import { FlatList, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import { Pressable } from '../components/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../i18n';
@@ -19,6 +19,8 @@ import { isOpenNow, useHours } from '../components/Extras4';
 import { useTrip } from '../lib/trip';
 import { photoOf } from '../data/photos';
 import { CinemaHero } from '../components/Cinema';
+import { GlowPressable, RotatingHint } from '../components/Fx';
+import { Atom } from '../components/Anim';
 
 type Sort = SortKey | 'near' | 'gem';
 const SORT_ICON: Record<Sort, string> = { near: '📍', visits: '👣', favs: '♥', rating: '★', reviews: '💬', gem: '💎' };
@@ -33,7 +35,11 @@ const GROUP_ICON: Record<string, string> = { foryou: '✨', all: '◎', kultur: 
 export default function ExploreScreen() {
   const { t, num } = useT();
   const insets = useSafeAreaInsets();
-  const { places, stats, sugg, loading } = useStore();
+  const { places, stats, sugg, loading, reload } = useStore();
+  const [refreshing, setRefreshing] = useState(false);
+  const [focused, setFocused] = useState(false);
+  // arama kutusunda dönen örnekler: bilinen ve fotoğraflı yerlerden
+  const hints = useMemo(() => places.filter((p) => (p.t || 0) >= 4 && photoOf(p.id)).slice(0, 40).filter((_, i) => i % 5 === 0).map((p) => `${p.n}…`), [places]);
   const ready = useDeferred(40);
   const { push } = useNav();
   const toast = useToast();
@@ -102,7 +108,10 @@ export default function ExploreScreen() {
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', backgroundColor: C.surface, borderRadius: R.pill, paddingHorizontal: 16, height: 48, marginTop: 12, borderWidth: 1, borderColor: C.chipLine }}>
         <Text style={{ fontSize: 20, color: C.muted, marginRight: 8 }}>⌕</Text>
-        <TextInput value={q} onChangeText={setQ} placeholder={t('İl veya yer ara')} placeholderTextColor={C.muted} style={{ flex: 1, fontSize: 16, color: C.ink }} autoCorrect={false} returnKeyType="search" />
+        <View style={{ flex: 1, justifyContent: 'center' }}>
+          <RotatingHint items={[t('İl veya yer ara'), ...hints]} visible={!q && !focused} style={{ position: 'absolute', left: 0, right: 0, fontSize: 16, color: C.muted }} />
+          <TextInput value={q} onChangeText={setQ} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} placeholder={focused ? t('İl veya yer ara') : ''} placeholderTextColor={C.muted} style={{ fontSize: 16, color: C.ink }} autoCorrect={false} returnKeyType="search" accessibilityLabel={t('İl veya yer ara')} />
+        </View>
         {!!q && <Pressable onPress={() => setQ('')} hitSlop={10} accessibilityLabel={t('Aramayı temizle')}><Text style={{ color: C.muted, fontSize: 16 }}>✕</Text></Pressable>}
       </View>
     </View>
@@ -114,24 +123,24 @@ export default function ExploreScreen() {
     <View style={{ paddingHorizontal: 16, paddingTop: 6 }}>
 
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-        <Pressable onPress={() => push({ name: 'recommend' })} style={{ flex: 1, minHeight: 92, backgroundColor: C.solid, borderRadius: R.md, padding: 12 }} accessibilityRole="button">
+        <GlowPressable onPress={() => push({ name: 'recommend' })} style={{ flex: 1, minHeight: 92, backgroundColor: C.solid, borderRadius: R.md, padding: 12 }} accessibilityRole="button">
           <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 15.5 }}>{`🧭 ${t('Nereye gitmeliyim?')}`}</Text>
           <Text style={{ color: C.solidSub, fontSize: 12.5, marginTop: 2 }}>{t('İlgine göre şehir ve gezi planı öner')}</Text>
-        </Pressable>
-        <Pressable onPress={() => push({ name: 'trip' })} style={{ flex: 1, minHeight: 92, backgroundColor: C.surface, borderRadius: R.md, padding: 12, borderWidth: 1, borderColor: C.line }} accessibilityRole="button">
+        </GlowPressable>
+        <GlowPressable onPress={() => push({ name: 'trip' })} style={{ flex: 1, minHeight: 92, backgroundColor: C.surface, borderRadius: R.md, padding: 12, borderWidth: 1, borderColor: C.line }} accessibilityRole="button">
           <Text style={{ color: C.ink, fontWeight: '800' }}>{`🧳 ${t('Gezi listem')}`}</Text>
           <Text style={{ color: C.muted, fontSize: 12.5, marginTop: 2 }}>{t('{1} durak', num(trip.ids.length))}</Text>
-        </Pressable>
+        </GlowPressable>
       </View>
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
-        <Pressable onPress={() => push({ name: 'suggest' })} style={{ flex: 1, minHeight: 92, backgroundColor: C.accent, borderRadius: R.md, padding: 12 }} accessibilityRole="button">
+        <GlowPressable onPress={() => push({ name: 'suggest' })} style={{ flex: 1, minHeight: 92, backgroundColor: C.accent, borderRadius: R.md, padding: 12 }} accessibilityRole="button">
           <Text style={{ color: '#FFFFFF', fontWeight: '800' }}>{`＋ ${t('Yer öner')}`}</Text>
           <Text style={{ color: '#FBE3DD', fontSize: 12.5, marginTop: 2 }}>{t('Uygulamada olmayan bir yeri ekle')}</Text>
-        </Pressable>
-        <Pressable onPress={() => push({ name: 'pending' })} style={{ flex: 1, minHeight: 92, backgroundColor: C.surface, borderRadius: R.md, padding: 12, borderWidth: 1, borderColor: C.line }} accessibilityRole="button">
+        </GlowPressable>
+        <GlowPressable onPress={() => push({ name: 'pending' })} style={{ flex: 1, minHeight: 92, backgroundColor: C.surface, borderRadius: R.md, padding: 12, borderWidth: 1, borderColor: C.line }} accessibilityRole="button">
           <Text style={{ color: C.ink, fontWeight: '800' }}>{t('Onay bekleyenler ({1})', num(waiting))}</Text>
           <Text style={{ color: C.muted, fontSize: 12.5, marginTop: 2 }}>{t('Önerileri doğrula')}</Text>
-        </Pressable>
+        </GlowPressable>
       </View>
 
       <WeatherPicks />
@@ -175,6 +184,7 @@ export default function ExploreScreen() {
   );
 
   return (
+    <View style={{ flex: 1 }}>
     <FlatList
       style={{ flex: 1, backgroundColor: C.screen }}
       data={ready ? rows : []}
@@ -187,6 +197,12 @@ export default function ExploreScreen() {
       renderItem={({ item }) => <PlaceRow p={item.p} hot={sort} dist={item.d != null ? fmtDist(item.d, num) : undefined} onPress={() => push({ name: 'place', id: item.p.id })} />}
       ListEmptyComponent={!ready || (loading && !places.length) ? <SkeletonRows /> : <Text style={[b.fine, { textAlign: 'center', padding: 24 }]}>{t('Sonuç bulunamadı.')}</Text>}
       contentContainerStyle={{ paddingBottom: insets.bottom + 90 }}
+      // aşağı çekip yenileme: çekerken telefonun simgesi, yenilenirken atom animasyonu
+      refreshControl={<RefreshControl refreshing={refreshing} progressViewOffset={insets.top}
+        colors={[refreshing ? 'transparent' : C.accent]} progressBackgroundColor={refreshing ? 'transparent' : C.surface}
+        onRefresh={() => { setRefreshing(true); reload().finally(() => setTimeout(() => setRefreshing(false), 500)); }} />}
     />
+    {refreshing && <View pointerEvents="none" style={{ position: 'absolute', top: insets.top + 6, left: 0, right: 0, alignItems: 'center' }}><Atom size={64} /></View>}
+    </View>
   );
 }

@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, PanResponder, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { reduceMotion, takeOrigin, type Origin } from './Tap';
+import { feel } from '../lib/feel';
 import { C, R, isDark } from '../theme';
 
 /* Akıcı geçişler ve yükleme animasyonları (yalnızca React Native Animated, yerel sürücüyle) */
@@ -136,13 +137,14 @@ function Slide({ leaving, covered, origin, onGone, onDismiss, children }: { leav
   const o = origin ? { cx: origin.x + origin.w / 2 - W / 2, cy: origin.y + origin.h / 2 - H / 2, s0: Math.min(0.9, Math.max(0.12, Math.max(origin.w / W, origin.h / H))) } : { cx: 0, cy: 0, s0: 1 };
 
   useEffect(() => {
+    feel.open();
     if (reduceMotion()) { Animated.timing(fade, { toValue: 1, duration: 160, useNativeDriver: true }).start(); return; }
     if (zoom) Animated.spring(p, { toValue: 1, ...SPRING_OPEN, useNativeDriver: true }).start(({ finished }) => { if (finished) setRound(false); });
     else Animated.spring(x, { toValue: 0, stiffness: 380, damping: 40, mass: 1, useNativeDriver: true }).start();
   }, []); // eslint-disable-line
   useEffect(() => {
     if (!leaving) return;
-    setRound(true);
+    setRound(true); feel.close();
     if (reduceMotion()) { Animated.timing(fade, { toValue: 0, duration: 140, useNativeDriver: true }).start(() => onGone()); return; }
     const v = relV.current; relV.current = 0;
     if (zoom) {
