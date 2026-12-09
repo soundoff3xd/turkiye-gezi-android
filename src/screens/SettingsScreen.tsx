@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { Pressable } from '../components/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LANGS, useT } from '../i18n';
@@ -7,6 +7,7 @@ import { useNav } from '../lib/ui';
 import { useUnread } from '../lib/inbox';
 import { Header } from '../components/common';
 import { C, R, isDark } from '../theme';
+import { useSfxOn } from '../lib/sfx';
 
 /* Ayarlar: bildirimler, dil, temalar, gizlilik ve yardım (hesap menüsünden taşındı) */
 export default function SettingsScreen() {
@@ -14,6 +15,7 @@ export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const { pop, push } = useNav();
   const unread = useUnread();
+  const [sfxOn, setSfx] = useSfxOn();
   const rows: [string, string, () => void, string?, boolean?][] = [
     ['🔔', 'Bildirimler', () => push({ name: 'inbox' }), unread ? String(unread) : undefined, true],
     ['🌐', 'Dil', () => push({ name: 'lang' }), LANGS[lang]],
@@ -34,6 +36,16 @@ export default function SettingsScreen() {
               <Text style={s.chev}>›</Text>
             </Pressable>
           ))}
+        </View>
+        <View style={[s.card, { marginTop: 14 }]}>
+          <Pressable onPress={() => setSfx(!sfxOn)} style={s.row} accessibilityRole="switch" accessibilityState={{ checked: sfxOn }}>
+            <Text style={s.icon}>🔊</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={s.label}>{t('Arayüz sesleri')}</Text>
+              <Text style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>{t('Kart değişince hafif tık, rozet kazanınca zil')}</Text>
+            </View>
+            <Switch value={sfxOn} onValueChange={setSfx} trackColor={{ true: C.accent, false: C.chipLine }} thumbColor="#FFFFFF" />
+          </Pressable>
         </View>
       </ScrollView>
     </View>

@@ -50,6 +50,7 @@ import { installCrashHandler, track } from './src/lib/telemetry';
 import { useInboxPoll } from './src/lib/inbox';
 import { parseLink } from './src/lib/share';
 import { usePush } from './src/lib/push';
+import { BadgeToastHost, showBadge, useIlMilestones } from './src/components/Cinema';
 
 installCrashHandler();
 
@@ -129,6 +130,7 @@ function Shell() {
     else if (start === 'foryou') setTab('explore');
   }, [start, setTab, clearStart]);
   useBadgeToasts();
+  useIlMilestones();
   useInboxPoll(true);
   useDeepLinks();
   usePushOpen();
@@ -152,6 +154,7 @@ function Shell() {
         ))}
       </View>
       <StackHost stack={stack} onPop={pop} canDrag={(r: Route) => !NO_DRAG.has(r.name)} render={(r: Route) => <ErrorBoundary label={r.name} t={t}><ScreenM r={r} /></ErrorBoundary>} />
+      <BadgeToastHost />
       <UpdateModal />
     </View>
   );
@@ -236,7 +239,6 @@ function useDeepLinks() {
 function useBadgeToasts() {
   const { me } = useAuth();
   const { visited, posts, byId, places, loading } = useStore();
-  const toast = useToast();
   const { t } = useT();
   const known = useRef<Set<string> | null>(null);
   useEffect(() => {
@@ -249,7 +251,7 @@ function useBadgeToasts() {
         const prev = new Set<string>(v ? JSON.parse(v) : now);
         known.current = prev;
         const fresh = now.filter((x) => !prev.has(x));
-        if (fresh.length) { const bd = BADGES.find((x) => x.id === fresh[0]); if (bd) toast('Yeni rozet kazandın: {1}', `${bd.icon} ${t(bd.name)}`); }
+        if (fresh.length) { const bd = BADGES.find((x) => x.id === fresh[0]); if (bd) showBadge({ icon: bd.icon, title: t(bd.name), sub: t(bd.desc) }); }
         known.current = new Set(now); AsyncStorage.setItem(key, JSON.stringify(now)).catch(() => {});
       }).catch(() => { known.current = new Set(now); });
       return;
@@ -257,7 +259,7 @@ function useBadgeToasts() {
     const fresh = now.filter((x) => !known.current!.has(x));
     if (fresh.length) {
       const bd = BADGES.find((x) => x.id === fresh[0]);
-      if (bd) toast('Yeni rozet kazandın: {1}', `${bd.icon} ${t(bd.name)}`);
+      if (bd) showBadge({ icon: bd.icon, title: t(bd.name), sub: t(bd.desc) });
       known.current = new Set(now); AsyncStorage.setItem(key, JSON.stringify(now)).catch(() => {});
     }
   }, [me, visited, posts, loading]); // eslint-disable-line

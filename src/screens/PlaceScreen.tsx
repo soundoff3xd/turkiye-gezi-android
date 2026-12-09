@@ -56,7 +56,9 @@ export default function PlaceScreen({ id, initialTab = 'ov' }: { id: string; ini
       } />
       {!ready ? <SkeletonPage /> : <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: insets.bottom + 40 }}>
         <View style={{ marginHorizontal: -18, marginTop: -18, marginBottom: 12 }}><PlaceHero id={p.id} width={width} height={Math.round(width * 0.58)} /></View>
-        <Text style={{ color: C.accent, fontSize: 12, fontWeight: '800', letterSpacing: 0.6 }}>{`${p.il} · ${t(catName(p.c))}`.toLocaleUpperCase(undefined)}</Text>
+        <Pressable onPress={() => push({ name: 'city', il: p.il, subs: [] })} hitSlop={6} accessibilityRole="link" accessibilityHint={t('İl merkezi')} style={{ alignSelf: 'flex-start' }}>
+          <Text style={{ color: C.accent, fontSize: 12, fontWeight: '800', letterSpacing: 0.6 }}>{`${p.il} ›  ${t(catName(p.c))}`.toLocaleUpperCase(undefined)}</Text>
+        </Pressable>
         <Text style={{ color: C.ink, fontSize: 28, fontWeight: '800', marginTop: 4 }} accessibilityRole="header">{p.n}</Text>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>
           {s.count ? (<><Stars value={s.rating} /><Text style={{ fontWeight: '800', color: C.ink }}>{num(s.rating, 1)}</Text><Text style={{ color: C.muted }}>{t('({1} yorum)', num(s.count))}</Text></>)

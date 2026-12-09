@@ -18,6 +18,7 @@ import { WeatherPicks } from '../components/Extras';
 import { isOpenNow, useHours } from '../components/Extras4';
 import { useTrip } from '../lib/trip';
 import { photoOf } from '../data/photos';
+import { CinemaHero } from '../components/Cinema';
 
 type Sort = SortKey | 'near' | 'gem';
 const SORT_ICON: Record<Sort, string> = { near: '📍', visits: '👣', favs: '♥', rating: '★', reviews: '💬', gem: '💎' };
@@ -93,7 +94,7 @@ export default function ExploreScreen() {
   const subs = cat === 'all' || cat === 'foryou' ? [] : Object.entries(SUBS).filter(([, v]) => v[0] === cat);
   const waiting = sugg.filter((g) => g.state === 'wait' || g.state === 'mod').length;
 
-  const head = (
+  const top = (
     <View style={{ paddingHorizontal: 16, paddingTop: insets.top + 12 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <Text style={[b.h2, { fontSize: 26 }]} accessibilityRole="header">{t('Keşfet')}</Text>
@@ -104,6 +105,13 @@ export default function ExploreScreen() {
         <TextInput value={q} onChangeText={setQ} placeholder={t('İl veya yer ara')} placeholderTextColor={C.muted} style={{ flex: 1, fontSize: 16, color: C.ink }} autoCorrect={false} returnKeyType="search" />
         {!!q && <Pressable onPress={() => setQ('')} hitSlop={10} accessibilityLabel={t('Aramayı temizle')}><Text style={{ color: C.muted, fontSize: 16 }}>✕</Text></Pressable>}
       </View>
+    </View>
+  );
+  const head = (
+    <View>
+    {/* arama yapılırken sinematik bölüm küçülür: sonuçlar hemen görünsün (arama kutusu yerinde kalır, klavye kapanmaz) */}
+    <CinemaHero top={top} compact={!!fq} />
+    <View style={{ paddingHorizontal: 16, paddingTop: 6 }}>
 
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
         <Pressable onPress={() => push({ name: 'recommend' })} style={{ flex: 1, minHeight: 92, backgroundColor: C.solid, borderRadius: R.md, padding: 12 }} accessibilityRole="button">
@@ -162,6 +170,7 @@ export default function ExploreScreen() {
         {[-1, ...REGIONS.map((_, i) => i)].map((i) => <Chip key={i} label={i < 0 ? t('Tüm Türkiye') : t(REGIONS[i])} on={reg === i} onPress={() => setReg(i)} />)}
       </ScrollView>
       <Text style={[b.boxH, { marginTop: 4, marginBottom: 6 }]}>{t('{1} yer', num(rows.length))}</Text>
+    </View>
     </View>
   );
 

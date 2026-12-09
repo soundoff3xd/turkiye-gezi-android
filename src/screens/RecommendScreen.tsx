@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { CityHero } from '../components/Cinema';
 import { Pressable } from '../components/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../i18n';
@@ -110,7 +111,8 @@ export function CityScreen({ il, subs }: { il: string; subs: string[] }) {
     <View style={{ flex: 1, backgroundColor: C.screen }}>
       <Header onBack={pop} title={il} />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }}>
-        <Text style={{ color: C.muted }}>{subs.map((k) => t(catName(k))).join(' · ')}</Text>
+        <CityHero il={il} />
+        {subs.length > 0 && <Text style={{ color: C.muted }}>{subs.map((k) => t(catName(k))).join(' · ')}</Text>}
         <Text style={[b.h2, { marginTop: 10 }]}>{t('Gezi planı')}</Text>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
           {[1, 2, 3].map((n) => <Chip key={n} label={t('{1} gün', num(n))} on={days === n} onPress={() => { setDays(n); setDay(0); }} />)}

@@ -23,6 +23,7 @@ import { Avatar, Btn, Chip, Empty, Header, PlaceRow, b } from './common';
 import { MAP_STYLE } from '../screens/MapScreen';
 import { AddStop } from '../screens/RouteScreen';
 import ReviewCard from './ReviewCard';
+import { YearStory, type StorySlide } from './Cinema';
 import { C, R } from '../theme';
 
 const Screen = ({ title, children, right }: { title: string; children: React.ReactNode; right?: React.ReactNode }) => {
@@ -299,6 +300,7 @@ export function YearScreen() {
   const card = useRef<any>(null);
   const year = new Date().getFullYear();
   const [d, setD] = useState<null | { visits: Place[]; reviews: number; photos: number; likes: number; journals: number; top?: { url: string; likes: number; n: string } }>(null);
+  const [story, setStory] = useState(true);
   useEffect(() => {
     if (!me) return;
     const from = `${year}-01-01`, to = `${year + 1}-01-01`;
@@ -336,7 +338,18 @@ export function YearScreen() {
       <Text style={{ color: '#FFE8DC', fontWeight: '700' }}>{t(l)}</Text>
     </View>
   );
+  // önce tam ekran hikâye, sonra paylaşılabilir özet kartı
+  const slides: StorySlide[] = [
+    { emoji: '🇹🇷', title: t('{1} senin gezi yılındı', String(year)), sub: t('Hadi birlikte bakalım, {1}.', me.name) },
+    { emoji: '📍', big: d.visits.length, title: t('yer gezdin'), sub: d.visits.length ? t('{1} ilde, {2} bölgede', num(prov.size), num(regs.size)) : t('Gezdikçe bu sayı büyüyecek.') },
+    ...(topIl ? [{ emoji: '🏙', title: t('En çok gezdiğin il: {1}', topIl[0]), sub: t('{1} yer', num(topIl[1])), photo: (() => { const q = d.visits.find((p) => p.il === topIl[0] && photoOf(p.id)); return q ? photoOf(q.id)!.url(500) : undefined; })() }] : []),
+    ...(topCat ? [{ emoji: '⭐', title: t('En sevdiğin tür: {1}', t(catName(topCat[0]))) }] : []),
+    ...(d.reviews || d.photos ? [{ emoji: '💬', big: d.reviews, title: t('yorum yazdın'), sub: t('{1} fotoğraf, {2} beğeni', num(d.photos), num(d.likes)) }] : []),
+    ...(d.top && d.top.url ? [{ emoji: '📸', title: t('En beğenilen fotoğrafın'), sub: `${d.top.n} · ♥ ${num(d.top.likes)}`, photo: d.top.url }] : []),
+    { emoji: '🎒', title: t('Yeni yılda yeni yerler seni bekliyor'), sub: t('Özetini arkadaşlarınla paylaş.') },
+  ];
   return (
+    <View style={{ flex: 1 }}>
     <Screen title={t('Yıllık gezi özeti')}>
       <View ref={card} collapsable={false} style={{ backgroundColor: '#B23A1E', borderRadius: R.lg, padding: 18 }}>
         <Text style={{ color: '#FFE8DC', fontWeight: '800', letterSpacing: 1 }}>{t('Türkiye Gezi Rehberi')}</Text>
@@ -357,7 +370,10 @@ export function YearScreen() {
       </View>
       {d.visits.length === 0 && <Text style={b.fine}>{t('Bu yıl henüz “Gittim” işaretlediğin yer yok. Gezdikçe özetin dolacak.')}</Text>}
       <Btn kind="pri" label={`↗ ${t('Özetimi paylaş')}`} onPress={share} style={{ marginTop: 14 }} />
+      <Btn label={`▶ ${t('Hikâyeyi yeniden oynat')}`} onPress={() => setStory(true)} style={{ marginTop: 8 }} />
     </Screen>
+    {story && <YearStory slides={slides} onDone={() => setStory(false)} />}
+    </View>
   );
 }
 
