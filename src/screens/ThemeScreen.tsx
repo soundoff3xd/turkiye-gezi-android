@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Appearance, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { Appearance, Image, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { Pressable } from '../components/Tap';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,6 +11,13 @@ import { track } from '../lib/telemetry';
 import { Btn, Header, b, PageScroll } from '../components/common';
 import { readThemeCfg, saveThemeCfg } from '../Boot';
 import { SOUND_KINDS, useSfxOn, useSoundKind } from '../lib/sfx';
+import { BgAnimation, bgPhotoUri } from '../components/Backdrop';
+import { photoOf, photoSrc } from '../data/photos';
+import { pickBackground } from '../lib/images';
+import { useStore } from '../lib/store';
+import { trError } from '../lib/auth';
+import type { BgAnim } from '../theme';
+const BG_ANIMS: [BgAnim, string, string][] = [['none', '✖', 'Yok'], ['particles', '✨', 'Işık parçacıkları'], ['stars', '🌌', 'Yıldızlı gece'], ['snow', '❄️', 'Kar'], ['aurora', '🌈', 'Işık bulutu']];
 import { FONT_NAMES, loadPreviewFonts } from '../lib/fonts';
 import { C, PRESETS, R, SWATCHES, TINTS, buildPalette, isHex, lum, safeAccent, type FontKey, type ThemeCfg } from '../theme';
 
@@ -37,6 +44,9 @@ export default function ThemeScreen() {
   const [start, setStart] = useState('');
   const [hexIn, setHexIn] = useState('');
   const [snd, setSnd] = useSoundKind();
+  const { places } = useStore();
+  // arka plan için seçilebilecek ünlü yerler
+  const bgPlaces = useMemo(() => places.filter((p) => (p.t || 0) >= 5 && photoOf(p.id)).slice(0, 14), [places]);
   const [sfxOn] = useSfxOn();
   useEffect(() => { readThemeCfg().then((c) => { setCfg(c); setStart(JSON.stringify(c)); setHexIn(c.accent || ''); }); loadPreviewFonts(); }, []);
   const sysDark = Appearance.getColorScheme() === 'dark';
@@ -51,13 +61,15 @@ export default function ThemeScreen() {
     if (!cfg) return;
     await saveThemeCfg(cfg);
     track('act:theme_' + cfg.preset);
-    if (me) supabase.from('profiles').update({ theme: cfg }).eq('id', me.id).then(() => {}, () => {});
+    // kendi fotoğrafın yalnızca bu telefonda durur; hesaba kaydedilen temaya eklenmez
+    if (me) supabase.from('profiles').update({ theme: { ...cfg, bgPhoto: cfg.bgPhoto?.startsWith('u:') ? undefined : cfg.bgPhoto } }).eq('id', me.id).then(() => {}, () => {});
     setStart(JSON.stringify(cfg));
     toast('Tema kaydedildi. Uygulamayı kapatıp açınca uygulanır.');
   }
   const grad = prev.grad ? prev.grad.split(',') : null;
   const fam = (k: FontKey) => FONT_NAMES.find((f) => f[0] === k)?.[2] || undefined;
   const sz = cfg.size || 1;
+  const bgUri = bgPhotoUri(cfg.bgPhoto);
 
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
@@ -65,15 +77,17 @@ export default function ThemeScreen() {
         {/* önizleme: seçilen renklerle örnek bir yer kartı */}
         <Text style={b.boxH}>{t('Önizleme')}</Text>
         <View style={{ borderRadius: R.lg, overflow: 'hidden', borderWidth: 1, borderColor: C.line }}>
-          <View style={{ backgroundColor: prev.bg, padding: 14 }}>
+          <View style={{ backgroundColor: prev.bg, padding: 14, overflow: 'hidden' }}>
             {grad && <View style={{ position: 'absolute', left: 0, top: 0, right: 0, bottom: 0 }}><Swatch a={grad[0]} b2={grad[1]} size={1000} radius={0} /></View>}
+            {!!bgUri && <Image source={bgUri.startsWith('http') ? photoSrc(bgUri) : { uri: bgUri }} blurRadius={8} style={[StyleSheet.absoluteFill, { opacity: 0.55 }]} resizeMode="cover" />}
+            <BgAnimation key={cfg.bgAnim || 'none'} kind={cfg.bgAnim || 'none'} />
             <View style={{ backgroundColor: prev.surface, borderRadius: R.md, padding: 14, borderWidth: 1, borderColor: prev.line }}>
               <Text style={{ color: prev.accent, fontSize: 11 * sz, fontWeight: '800', letterSpacing: 0.6, fontFamily: fam(cfg.font || 'system') }}>NEVŞEHİR · {t('Kanyon ve vadi').toLocaleUpperCase()}</Text>
               <Text style={{ color: prev.ink, fontSize: 22 * sz, fontWeight: '800', marginTop: 2, fontFamily: fam(cfg.font || 'system') }}>Göreme</Text>
               <Text style={{ color: prev.muted, fontSize: 13.5 * sz, marginTop: 4 }}>★ 4,8 · {t('{1} kişi gitti', '1.204')}</Text>
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
                 <View style={{ flex: 1, backgroundColor: prev.solid, borderRadius: R.pill, paddingVertical: 9, alignItems: 'center' }}><Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 13 * sz }}>✓ {t('Gittim')}</Text></View>
-                <View style={{ flex: 1, backgroundColor: prev.accent, borderRadius: R.pill, paddingVertical: 9, alignItems: 'center' }}><Text style={{ color: '#FFFFFF', fontWeight: '700', fontSize: 13 * sz }}>{t('Yol tarifi')}</Text></View>
+                <View style={{ flex: 1, backgroundColor: prev.accent, borderRadius: R.pill, paddingVertical: 9, alignItems: 'center' }}><Text style={{ color: prev.onAccent, fontWeight: '700', fontSize: 13 * sz }}>{t('Yol tarifi')}</Text></View>
               </View>
             </View>
           </View>
@@ -145,6 +159,43 @@ export default function ThemeScreen() {
           {SIZES.map(([v, l]) => <Btn key={v} small label={t(l)} kind={sz === v ? 'on' : 'out'} onPress={() => set({ size: v })} style={{ flexGrow: 1 }} />)}
         </View>
 
+        {/* arka plan: hareketli animasyon ve fotoğraf (birlikte de seçilebilir) */}
+        <Text style={[b.h2, { fontSize: 18, marginTop: 24 }]}>{t('Arka plan')}</Text>
+        <Text style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>{t('Sayfaların arkasında görünür. Fotoğraf ve hareket birlikte seçilebilir.')}</Text>
+        <Text style={[b.boxH, { marginTop: 12 }]}>{t('Hareket')}</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {BG_ANIMS.map(([k, ic, l]) => {
+            const on = (cfg.bgAnim || 'none') === k;
+            return (
+              <Pressable key={k} onPress={() => set({ bgAnim: k })} accessibilityRole="radio" accessibilityState={{ checked: on }}
+                style={{ width: '31.5%', minHeight: 70, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: R.md, borderWidth: 2, borderColor: on ? C.accent : C.line, backgroundColor: on ? C.soft : C.surface }}>
+                <Text style={{ fontSize: 22 }}>{ic}</Text>
+                <Text style={{ color: C.ink, fontWeight: '700', fontSize: 12.5, textAlign: 'center' }} numberOfLines={2}>{t(l)}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        <Text style={[b.boxH, { marginTop: 14 }]}>{t('Fotoğraf')}</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+          <Pressable onPress={() => set({ bgPhoto: undefined })} style={[th.tile, !cfg.bgPhoto && th.on]} accessibilityRole="radio" accessibilityState={{ checked: !cfg.bgPhoto }}>
+            <Text style={{ fontSize: 22 }}>✖</Text><Text style={th.lbl}>{t('Yok')}</Text>
+          </Pressable>
+          <Pressable onPress={async () => { try { const u = await pickBackground(); if (u) set({ bgPhoto: 'u:' + u }); } catch (e) { toast(trError(e)); } }}
+            style={[th.tile, cfg.bgPhoto?.startsWith('u:') && th.on]} accessibilityRole="button">
+            {cfg.bgPhoto?.startsWith('u:') ? <Image source={{ uri: cfg.bgPhoto.slice(2) }} style={StyleSheet.absoluteFill} /> : <Text style={{ fontSize: 22 }}>📷</Text>}
+            <Text style={[th.lbl, cfg.bgPhoto?.startsWith('u:') && th.lblOn]}>{t('Kendi fotoğrafım')}</Text>
+          </Pressable>
+          {bgPlaces.map((p) => {
+            const on = cfg.bgPhoto === 'p:' + p.id;
+            return (
+              <Pressable key={p.id} onPress={() => set({ bgPhoto: 'p:' + p.id })} style={[th.tile, on && th.on]} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={p.n}>
+                <Image source={photoSrc(photoOf(p.id)!.url(250))} style={StyleSheet.absoluteFill} />
+                <Text style={[th.lbl, th.lblOn]} numberOfLines={2}>{p.n}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
         {/* arayüz sesi: üç yumuşak ses; dokununca hemen çalar, kaydetmeden geçerli olur */}
         <Text style={[b.h2, { fontSize: 18, marginTop: 24 }]}>{t('Arayüz sesi')}</Text>
         <Text style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>{sfxOn ? t('Kart değişince çalan ses. Dokunarak dinle.') : t('Arayüz sesleri Ayarlar\'da kapalı.')}</Text>
@@ -167,3 +218,10 @@ export default function ThemeScreen() {
     </View>
   );
 }
+
+const th = StyleSheet.create({
+  tile: { width: 92, height: 92, borderRadius: R.md, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 4, borderWidth: 2, borderColor: C.line, backgroundColor: C.surface },
+  on: { borderColor: C.accent, borderWidth: 3 },
+  lbl: { color: C.ink, fontWeight: '700', fontSize: 11.5, textAlign: 'center', paddingHorizontal: 4 },
+  lblOn: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingVertical: 4, color: '#FFFFFF', backgroundColor: 'rgba(0,0,0,0.5)' },
+});

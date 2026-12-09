@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Animated, Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Ambient } from '../components/Backdrop';
 import { Pressable } from '../components/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../i18n';
@@ -57,6 +58,8 @@ export default function PlaceScreen({ id, initialTab = 'ov' }: { id: string; ini
 
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
+      {/* ortam ışığı: yerin fotoğrafı tüm sayfanın arkasına yayılır */}
+      <Ambient placeId={p.id} strong={0.74} />
       <Header onBack={pop} title={p.n} titleOpacity={titleOp} right={
         <Pressable onPress={() => showOnMap({ id: p.id })} hitSlop={8} accessibilityRole="button"><Text style={{ color: C.accent, fontWeight: '800' }}>{t('Haritada gör')}</Text></Pressable>
       } />

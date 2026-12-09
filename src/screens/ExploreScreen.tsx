@@ -19,6 +19,7 @@ import { isOpenNow, useHours } from '../components/Extras4';
 import { useTrip } from '../lib/trip';
 import { photoOf } from '../data/photos';
 import { CinemaHero } from '../components/Cinema';
+import { Ambient } from '../components/Backdrop';
 import { GlowPressable, RotatingHint } from '../components/Fx';
 import { Atom } from '../components/Anim';
 
@@ -37,6 +38,7 @@ export default function ExploreScreen() {
   const insets = useSafeAreaInsets();
   const { places, stats, sugg, loading, reload } = useStore();
   const [refreshing, setRefreshing] = useState(false);
+  const [ambId, setAmbId] = useState<string | null>(null);
   const [focused, setFocused] = useState(false);
   // arama kutusunda dönen örnekler: bilinen ve fotoğraflı yerlerden
   const hints = useMemo(() => places.filter((p) => (p.t || 0) >= 4 && photoOf(p.id)).slice(0, 40).filter((_, i) => i % 5 === 0).map((p) => `${p.n}…`), [places]);
@@ -119,7 +121,7 @@ export default function ExploreScreen() {
   const head = (
     <View>
     {/* arama yapılırken sinematik bölüm küçülür: sonuçlar hemen görünsün (arama kutusu yerinde kalır, klavye kapanmaz) */}
-    <CinemaHero top={top} compact={!!fq} />
+    <CinemaHero top={top} compact={!!fq} onFocus={setAmbId} />
     <View style={{ paddingHorizontal: 16, paddingTop: 6 }}>
 
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
@@ -185,8 +187,10 @@ export default function ExploreScreen() {
 
   return (
     <View style={{ flex: 1 }}>
+    {/* ortam ışığı: tüm ekranı kaplar ve sabit durur (eskiden üst kısımda bitiyor ve çizgi bırakıyordu) */}
+    <Ambient placeId={ambId} />
     <FlatList
-      style={{ flex: 1, backgroundColor: C.screen }}
+      style={{ flex: 1, backgroundColor: 'transparent' }}
       data={ready ? rows : []}
       initialNumToRender={14}
       windowSize={9}

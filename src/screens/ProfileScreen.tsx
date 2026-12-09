@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { ActionSheetIOS, Alert, Platform, ScrollView, Text, View } from 'react-native';
+import { photoOf } from '../data/photos';
+import { Ambient } from '../components/Backdrop';
 import { Pressable } from '../components/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LANGS, useT } from '../i18n';
@@ -65,10 +67,13 @@ export default function ProfileScreen() {
     return ps.length ? ps.map((p) => <PlaceRow key={p!.id} p={p!} onPress={() => push({ name: 'place', id: p!.id })} />) : <Text style={[b.fine, { textAlign: 'center' }]}>{t(empty)}</Text>;
   };
 
+  // profilde son gittiğin yerin fotoğrafı arka plana yayılır
+  const ambId = [...visited].reverse().find((id) => photoOf(id)) || null;
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
+    <Ambient placeId={ambId} strong={0.76} />
     <Header onBack={pop} title={t('Profilim')} />
-    {!ready ? <SkeletonPage /> : <ScrollView style={{ flex: 1, backgroundColor: C.screen }} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 28 }}>
+    {!ready ? <SkeletonPage /> : <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 28 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
         <Pressable onPress={photoMenu} disabled={busy} accessibilityRole="button" accessibilityLabel={me.av ? t('Profil fotoğrafını değiştir') : t('Profil fotoğrafı ekle')} style={{ opacity: busy ? 0.5 : 1 }}>
           <Avatar name={me.name} url={me.av} size={76} />

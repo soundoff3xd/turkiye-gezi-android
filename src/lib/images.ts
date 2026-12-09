@@ -46,3 +46,18 @@ export async function uploadImage(userId: string, img: Picked, kind: 'photo' | '
   return path;
 }
 export const publicUrl = (path?: string | null) => (path ? supabase.storage.from('photos').getPublicUrl(path).data.publicUrl : null);
+
+/* arka plan fotoğrafı: galeriden seç, küçült ve uygulamanın kalıcı klasörüne kaydet (önbellek silinse de kalsın) */
+export async function pickBackground(): Promise<string | null> {
+  const img = await pickImage('library');
+  if (!img) return null;
+  const ctx = ImageManipulator.manipulate(img.uri);
+  if (Math.max(img.width, img.height) > 1100) ctx.resize(img.width >= img.height ? { width: 1100, height: null } : { width: null, height: 1100 });
+  const ref = await ctx.renderAsync();
+  const out = await ref.saveAsync({ compress: 0.8, format: SaveFormat.JPEG });
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  const FS = require('expo-file-system/legacy');
+  const dest = `${FS.documentDirectory}arka-plan-${Date.now()}.jpg`;
+  await FS.copyAsync({ from: out.uri, to: dest });
+  return dest;
+}

@@ -45,68 +45,6 @@ function usePicks(n = 8): Place[] {
   }, [places, stats, interests, n]);
 }
 
-/* süzülen ışık parçacıkları (yerel sürücüde, JS'i meşgul etmez) */
-function Particles({ h }: { h: number }) {
-  const { width } = useWindowDimensions();
-  const ps = useMemo(() => Array.from({ length: 14 }, (_, i) => ({
-    x: ((i * 37) % 100) / 100, r: 3 + ((i * 7) % 6), dur: 9000 + ((i * 1733) % 7000), delay: (i * 811) % 6000, a: new Animated.Value(0),
-  })), []);
-  useEffect(() => {
-    if (reduceMotion()) return;
-    const loops = ps.map((p) => Animated.loop(Animated.sequence([Animated.delay(p.delay), Animated.timing(p.a, { toValue: 1, duration: p.dur, easing: Easing.linear, useNativeDriver: true }), Animated.timing(p.a, { toValue: 0, duration: 0, useNativeDriver: true })])));
-    loops.forEach((l) => l.start());
-    return () => loops.forEach((l) => l.stop());
-  }, [ps]);
-  return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-      {ps.map((p, i) => (
-        <Animated.View key={i} style={{
-          position: 'absolute', left: p.x * width, top: 0, width: p.r * 2, height: p.r * 2, borderRadius: p.r,
-          backgroundColor: isDark ? `rgba(${C.accentRgb},0.9)` : `rgba(${C.accentRgb},0.55)`, shadowColor: C.accent, shadowOpacity: 0.9, shadowRadius: 6,
-          opacity: p.a.interpolate({ inputRange: [0, 0.15, 0.5, 0.85, 1], outputRange: [0, 0.55, 0.25, 0.5, 0] }),
-          transform: [{ translateY: p.a.interpolate({ inputRange: [0, 1], outputRange: [h * 0.95, h * 0.05] }) }, { translateX: p.a.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 10, -6] }) }],
-        }} />
-      ))}
-    </View>
-  );
-}
-
-/* arka plan: iki katman arasında yumuşak geçiş; fotoğraf küçük yüklenip bulanıklaştırılır (hızlı ve ucuz) */
-function AmbientBg({ place, h }: { place: Place | undefined; h: number }) {
-  const [layers, setLayers] = useState<[string | null, string | null]>([null, null]);
-  const front = useRef(0);
-  const op = useRef([new Animated.Value(0), new Animated.Value(0)]).current;
-  const zoom = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    const ph = place && photoOf(place.id); if (!ph) return;
-    const next = 1 - front.current; front.current = next;
-    setLayers((l) => { const n = [...l] as [string | null, string | null]; n[next] = ph.url(250); return n; });
-    Animated.parallel([
-      Animated.timing(op[next], { toValue: 1, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-      Animated.timing(op[1 - next], { toValue: 0, duration: 260, easing: Easing.in(Easing.quad), useNativeDriver: true }),
-    ]).start();
-    // yavaş yakınlaşma (Ken Burns)
-    zoom.setValue(0); if (!reduceMotion()) Animated.timing(zoom, { toValue: 1, duration: 9000, easing: Easing.out(Easing.quad), useNativeDriver: true }).start();
-  }, [place?.id]); // eslint-disable-line
-  return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { height: h, overflow: 'hidden' }]}>
-      {layers.map((u, i) => u ? (
-        <Animated.Image key={i} source={photoSrc(u)} blurRadius={14} resizeMode="cover"
-          style={[StyleSheet.absoluteFill, { opacity: op[i], transform: [{ scale: zoom.interpolate({ inputRange: [0, 1], outputRange: [1.15, 1.3] }) }] }]} />
-      ) : null)}
-      <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none">
-        <Defs><LinearGradient id="cs" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0" stopColor={C.bg} stopOpacity={isDark ? 0.35 : 0.5} />
-          <Stop offset="0.55" stopColor={C.bg} stopOpacity={isDark ? 0.62 : 0.72} />
-          <Stop offset="1" stopColor={C.bg} stopOpacity={1} />
-        </LinearGradient></Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill="url(#cs)" />
-      </Svg>
-      <Particles h={h} />
-    </View>
-  );
-}
-
 /* yer adı kelime kelime bulanıktan netleşir gibi yukarı süzülür */
 function RevealTitle({ text, style }: { text: string; style: any }) {
   const words = text.split(' ');
@@ -192,7 +130,7 @@ function Bar({ v }: { v: number }) {
   );
 }
 
-export function CinemaHero({ top, compact }: { top: React.ReactNode; compact?: boolean }) {
+export function CinemaHero({ top, compact, onFocus }: { top: React.ReactNode; compact?: boolean; onFocus?: (id: string) => void }) {
   const { t, lang } = useT();
   const { width } = useWindowDimensions();
   const { push } = useNav();
@@ -203,7 +141,6 @@ export function CinemaHero({ top, compact }: { top: React.ReactNode; compact?: b
   const sv = useRef<any>(null);
   const [cur, setCur] = useState(N);   // kopyalar içindeki indeks; yer = cur % N
   const curRef = useRef(cur);
-  const [h, setH] = useState(560);
   useEffect(() => { // yerler yüklenince ortadaki kopyaya git
     if (!N) return; curRef.current = N; setCur(N); x.setValue(N * ITEM);
     requestAnimationFrame(() => sv.current?.scrollTo?.({ x: N * ITEM, animated: false }));
@@ -223,10 +160,11 @@ export function CinemaHero({ top, compact }: { top: React.ReactNode; compact?: b
     sv.current?.scrollTo?.({ x: j * ITEM, animated: false });
   };
   const p = N ? picks[cur % N] : undefined;
+  // odaktaki yer değişince sayfanın arka planına (Ambient) haber ver
+  useEffect(() => { if (p) onFocus?.(p.id); }, [p?.id]); // eslint-disable-line
   const pad = (width - CARD) / 2;
   return (
-    <View onLayout={(e) => setH(e.nativeEvent.layout.height + 40)}>
-      <AmbientBg place={p} h={h} />
+    <View>
       {top}
       {!!p && !compact && <>
       <View style={{ paddingHorizontal: 16, marginTop: 18, minHeight: 92 }}>

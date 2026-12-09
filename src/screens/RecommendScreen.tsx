@@ -1,5 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Animated, Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { photoOf } from '../data/photos';
+import { Ambient } from '../components/Backdrop';
 import { TabsBar } from '../components/Fx';
 import { CityHero } from '../components/Cinema';
 import { Pressable } from '../components/Tap';
@@ -109,10 +111,12 @@ export function CityScreen({ il, subs }: { il: string; subs: string[] }) {
   // il adı büyük görselde; kaydırıp geçince üst çubuğa yerleşir
   const { width: cw } = useWindowDimensions();
   const cityY = useRef(new Animated.Value(0)).current;
+  const ambId = useMemo(() => all.filter((p) => photoOf(p.id)).sort((a, b) => (b.t || 2) - (a.t || 2))[0]?.id || null, [all]);
   const cityTitle = cityY.interpolate({ inputRange: [cw * 0.72 - 60, cw * 0.72 - 10], outputRange: [0, 1], extrapolate: 'clamp' });
 
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
+      <Ambient placeId={ambId} strong={0.74} />
       <Header onBack={pop} title={il} titleOpacity={cityTitle} />
       <Animated.ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }} scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: cityY } } }], { useNativeDriver: true })}>

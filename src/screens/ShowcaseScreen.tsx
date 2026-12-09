@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Image, ScrollView, Text, View } from 'react-native';
+import { Ambient } from '../components/Backdrop';
 import { Pressable } from '../components/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../i18n';
@@ -31,8 +32,12 @@ export default function ShowcaseScreen() {
   }, [photos]);
 
   const ready = useDeferred(40);
+  // vitrinin en beğenilen fotoğrafının yeri arka plana yayılır
+  const ambId = list[0]?.pid || null;
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: C.screen }} contentContainerStyle={{ padding: 16, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 90 }}>
+    <View style={{ flex: 1 }}>
+    <Ambient placeId={ambId} strong={0.76} />
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 90 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
         <Text style={[b.h2, { fontSize: 26, flexShrink: 1 }]} accessibilityRole="header">{t('Fotoğraf vitrini')}</Text>
         <AccountMenu size={44} top={insets.top + 60} />
@@ -95,5 +100,6 @@ export default function ShowcaseScreen() {
         </>
       )}
     </ScrollView>
+    </View>
   );
 }

@@ -142,7 +142,7 @@ export const b = StyleSheet.create({
   empty: { backgroundColor: C.surface, borderRadius: R.md, borderWidth: 1, borderColor: C.line, padding: 18, alignItems: 'center', marginTop: 12 },
   emptyT: { fontSize: 16, fontWeight: '800', color: C.ink, textAlign: 'center' },
   note: { color: C.muted, fontSize: 13.5, lineHeight: 19, marginTop: 6, textAlign: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 13, paddingHorizontal: 16, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line, backgroundColor: C.screen },
+  row: { flexDirection: 'row', alignItems: 'center', paddingVertical: 13, paddingHorizontal: 16, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line, backgroundColor: 'transparent' },
   rowN: { fontSize: 16.5, fontWeight: '800', color: C.ink },
   rowM: { fontSize: 13.5, color: C.muted, marginTop: 2 },
   rowS: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 4, marginTop: 4 },

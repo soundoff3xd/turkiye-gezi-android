@@ -4,6 +4,7 @@ import { Animated, Easing, PanResponder, StyleSheet, Text, View, useWindowDimens
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { reduceMotion, takeOrigin, type Origin } from './Tap';
 import { feel } from '../lib/feel';
+import { Backdrop } from './Backdrop';
 import { C, R, isDark } from '../theme';
 
 /* Akıcı geçişler ve yükleme animasyonları (yalnızca React Native Animated, yerel sürücüyle) */
@@ -57,16 +58,8 @@ export function TabLayer({ visible, dir = 1, children }: { visible: boolean; dir
 }
 
 /* degrade temalarda arka plan (düz temalarda hiçbir şey çizmez) */
-export function ThemeBg() {
-  if (!C.grad) return null;
-  const [a, b] = C.grad.split(',');
-  return (
-    <Svg style={StyleSheet.absoluteFill} pointerEvents="none" preserveAspectRatio="none">
-      <Defs><LinearGradient id="tg" x1="0" y1="0" x2="0.35" y2="1"><Stop offset="0" stopColor={a} /><Stop offset="1" stopColor={b} /></LinearGradient></Defs>
-      <Rect x="0" y="0" width="100%" height="100%" fill="url(#tg)" />
-    </Svg>
-  );
-}
+/* sayfaların arkası: degrade tema ya da Temalar'dan seçilen fotoğraf / hareketli arka plan */
+export function ThemeBg() { return <Backdrop />; }
 
 /* Alt sekme çubuğunda seçili sekmenin altında kayan çizgi */
 export function TabIndicator({ index, count, color }: { index: number; count: number; color: string }) {

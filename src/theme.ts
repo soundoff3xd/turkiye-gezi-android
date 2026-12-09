@@ -14,7 +14,11 @@ const DARK: typeof LIGHT = {
 };
 export type ThemeMode = 'system' | 'light' | 'dark';
 export type FontKey = 'system' | 'nunito' | 'lora' | 'montserrat' | 'comfortaa';
-export type ThemeCfg = { preset: string; accent?: string; tint?: string; base?: 'light' | 'dark'; grad?: boolean; font?: FontKey; size?: number };
+export type BgAnim = 'none' | 'particles' | 'stars' | 'snow' | 'aurora';
+/* bgPhoto: 'p:<yer kimliği>' (rehberdeki bir yerin fotoğrafı) ya da 'u:<dosya adresi>' (kendi fotoğrafın) */
+export type ThemeCfg = { preset: string; accent?: string; tint?: string; base?: 'light' | 'dark'; grad?: boolean; font?: FontKey; size?: number; bgAnim?: BgAnim; bgPhoto?: string };
+/* uygulama genelindeki arka plan (Temalar'dan seçilir; sayfaların arkasında çizilir) */
+export const BACKDROP: { anim: BgAnim; photo?: string } = { anim: 'none' };
 /* hazır temalar: taban (açık/koyu), vurgu rengi, isteğe bağlı degrade arka plan */
 export type Preset = { id: string; name: string; base: 'light' | 'dark' | 'system'; accent?: string; grad?: [string, string] };
 export const PRESETS: Preset[] = [
@@ -79,6 +83,15 @@ export function buildPalette(cfg: ThemeCfg, systemDark: boolean) {
     if (!dark && lum(mid) < 0.55) Object.assign(P, { ink: '#0B1B22', muted: '#2E4148' });
   }
   if (dark && custom) P.solid = mix(P.bg, P.accent, 0.3);
+  // arka plan fotoğrafı ya da hareketli arka plan seçiliyse sayfalar saydam, kartlar yarı saydam olur (degrade temalardaki gibi)
+  if (cfg.bgPhoto || (cfg.bgAnim && cfg.bgAnim !== 'none')) {
+    const base = grad ? mix(grad[0], grad[1], 0.5) : P.bg;
+    Object.assign(P, {
+      screen: 'transparent', bg: base,
+      surface: dark ? rgba(mix(base, '#000000', 0.25), 0.74) : rgba('#FFFFFF', 0.84),
+      line: dark ? 'rgba(255,255,255,0.10)' : 'rgba(0,0,0,0.08)', chipLine: dark ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.14)',
+    });
+  }
   // okunurluk (WCAG): vurgu rengi üstündeki yazı beyaz mı koyu mu olmalı; soluk yazılar zemine karşı en az 4,5:1
   const ref = isHex(P.bg) ? P.bg : (grad ? mix(grad[0], grad[1], 0.5) : P.bg);
   // (düğme yazıları kalın; kalın yazıda 3:1 yeterli) — açık vurgu renklerinde (Gece mavisi, Orman…) beyaz yerine koyu yazı
@@ -97,6 +110,7 @@ export let FONT_SCALE = 1;
 export function applyTheme(dark: boolean) { isDark = dark; Object.assign(C, dark ? DARK : LIGHT); }
 export function applyThemeCfg(cfg: ThemeCfg, systemDark: boolean) {
   const { palette, dark } = buildPalette(cfg, systemDark);
+  BACKDROP.anim = cfg.bgAnim || 'none'; BACKDROP.photo = cfg.bgPhoto;
   isDark = dark; Object.assign(C, palette);
   FONT = cfg.font || 'system'; FONT_SCALE = cfg.size && cfg.size > 0.8 && cfg.size < 1.4 ? cfg.size : 1;
 }
