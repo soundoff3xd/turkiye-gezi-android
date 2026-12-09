@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, Text, TextInput, View } from 'react-native';
+import { TabsBar } from '../components/Fx';
+import { Loader } from '../components/Anim';
 import { Pressable } from '../components/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../i18n';
@@ -9,7 +11,7 @@ import { supabase } from '../lib/supabase';
 import { publicUrl } from '../lib/images';
 import { useNav, useToast } from '../lib/ui';
 import { VERSION } from '../lib/update';
-import { Btn, Chip, Empty, Header, b } from '../components/common';
+import { Btn, Chip, Empty, Header, b, PageScroll } from '../components/common';
 import { C, R } from '../theme';
 
 const KINDS: [FeedbackKind, string, string][] = [['oneri', '💡', 'Öneri'], ['hata', '🐞', 'Hata bildirimi'], ['gorus', '💬', 'Görüş']];
@@ -43,8 +45,7 @@ export default function FeedbackScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
-      <Header onBack={pop} title={t('Görüş ve öneri gönder')} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
+      <PageScroll onBack={pop} title={t('Görüş ve öneri gönder')} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
         <Text style={{ color: C.ink, fontSize: 15.5, lineHeight: 22 }}>{t('Uygulamayı birlikte geliştiriyoruz. Aklına gelen her öneriyi, karşılaştığın hataları ve görüşlerini yaz; hepsini okuyoruz.')}</Text>
         <Text style={[b.boxH, { marginTop: 16 }]}>{t('Konu')}</Text>
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
@@ -81,7 +82,7 @@ export default function FeedbackScreen() {
             ))}
           </>
         )}
-      </ScrollView>
+      </PageScroll>
     </View>
   );
 }
@@ -176,18 +177,10 @@ export function ModScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
       <Header onBack={pop} title={t('Moderatör paneli')} right={<Pressable onPress={() => { load(); if (tab === 'stat') loadUsage(); }} hitSlop={8}><Text style={{ color: C.accent, fontWeight: '800' }}>↻</Text></Pressable>} />
-      <View style={{ borderBottomWidth: 1, borderBottomColor: C.line }}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 12 }} accessibilityRole="tablist">
-          {TABS.map(([k, l]) => (
-            <Pressable key={k} onPress={() => setTab(k)} style={{ paddingVertical: 12, paddingHorizontal: 12, borderBottomWidth: 3, borderBottomColor: tab === k ? C.accent : 'transparent', marginBottom: -1 }} accessibilityRole="tab" accessibilityState={{ selected: tab === k }}>
-              <Text style={{ fontWeight: '800', color: tab === k ? C.ink : C.muted }}>{l}</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
-      </View>
+      <TabsBar items={TABS as any} value={tab} onChange={setTab as any} style={{ paddingHorizontal: 12 }} />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }}>
         {tab === 'fb' && (
-          fbs == null ? <ActivityIndicator color={C.accent} style={{ marginTop: 30 }} />
+          fbs == null ? <Loader style={{ marginTop: 30 }} />
             : !fbs.length ? <Empty title={t('Henüz geri bildirim yok')} />
               : fbs.map((f) => (
                 <View key={f.id} style={[b.card, f.handled && { opacity: 0.6 }]}>
@@ -202,7 +195,7 @@ export function ModScreen() {
               ))
         )}
         {tab === 'rep' && (
-          reps == null ? <ActivityIndicator color={C.accent} style={{ marginTop: 30 }} />
+          reps == null ? <Loader style={{ marginTop: 30 }} />
             : !reps.length ? <Empty title={t('Şikâyet edilen içerik yok')} />
               : reps.map((r) => (
                 <View key={r.target_type + r.target_id} style={b.card}>
@@ -221,7 +214,7 @@ export function ModScreen() {
               ))
         )}
         {tab === 'cor' && (
-          cors == null ? <ActivityIndicator color={C.accent} style={{ marginTop: 30 }} />
+          cors == null ? <Loader style={{ marginTop: 30 }} />
             : !cors.length ? <Empty title={t('Düzeltme önerisi yok')} />
               : cors.map((c) => {
                 const pl = byId(c.place_id);
@@ -249,7 +242,7 @@ export function ModScreen() {
               })
         )}
         {tab === 'err' && (
-          crashes == null ? <ActivityIndicator color={C.accent} style={{ marginTop: 30 }} />
+          crashes == null ? <Loader style={{ marginTop: 30 }} />
             : !crashes.length ? <Empty title={t('Kayıtlı hata yok')} note={t('Uygulama ya da site çöktüğünde burada görünür.')} />
               : <>
                 <Btn small kind="ghost" label={t('Hepsini temizle')} onPress={() => delCrash(null)} style={{ alignSelf: 'flex-end' }} />
@@ -274,7 +267,7 @@ export function ModScreen() {
               {[1, 7, 30].map((d) => <Chip key={d} label={d === 1 ? t('Bugün') : t('Son {1} gün', d)} on={days === d} onPress={() => setDays(d)} />)}
             </View>
             <Text style={b.fine}>{t('Yalnızca anonim sayılar: kim olduğun değil, hangi ekranın kaç kez açıldığı.')}</Text>
-            {usage == null ? <ActivityIndicator color={C.accent} style={{ marginTop: 30 }} />
+            {usage == null ? <Loader style={{ marginTop: 30 }} />
               : !usage.length ? <Empty title={t('Henüz veri yok')} />
                 : <>
                   <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>

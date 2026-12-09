@@ -17,7 +17,7 @@ import { HoursBox, MosqueBox } from '../components/Extras4';
 import { AddToShared, BlueFlagBox, PhotoSpotBox } from '../components/Extras5';
 import { Dishes, MuseumBox, NearbyFood, PlaceHero, SeasonBox } from '../components/Extras';
 import { SkeletonPage, useDeferred } from '../components/Anim';
-import { DoubleTapHeart, flyTo } from '../components/Fx';
+import { DoubleTapHeart, TabsBar, flyTo } from '../components/Fx';
 import { peekOrigin } from '../components/Tap';
 import { photoOf } from '../data/photos';
 import { useTrip } from '../lib/trip';
@@ -91,14 +91,7 @@ export default function PlaceScreen({ id, initialTab = 'ov' }: { id: string; ini
         <Btn small kind="ghost" label={`👥 ${t('Ortak listeye ekle')}`} onPress={() => setShared(true)} style={{ marginTop: 4 }} />
         <AddToShared placeId={p.id} open={shared} onClose={() => setShared(false)} />
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 18, borderBottomWidth: 1, borderBottomColor: C.line, flexGrow: 0 }} accessibilityRole="tablist">
-          {tabs.map(([k, l]) => (
-            <Pressable key={k} onPress={() => setTab(k)} style={{ paddingVertical: 10, paddingHorizontal: 12, borderBottomWidth: 3, borderBottomColor: tab === k ? C.accent : 'transparent', marginBottom: -1 }}
-              accessibilityRole="tab" accessibilityState={{ selected: tab === k }}>
-              <Text style={{ fontWeight: '800', color: tab === k ? C.ink : C.muted }}>{l}</Text>
-            </Pressable>
-          ))}
-        </ScrollView>
+        <TabsBar items={tabs} value={tab} onChange={setTab} style={{ marginTop: 18 }} />
         {tab === 'qa' && <QATab p={p} />}
 
         {tab === 'ov' && (

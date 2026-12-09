@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Linking, Modal, ScrollView, Share, Text, TextInput, View } from 'react-native';
+import { Loader } from './Anim';
+import { SpringModal } from './Sheet';
 import { Pressable } from './Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -19,7 +21,7 @@ import { catName, meters, type Place } from '../data/catalog';
 import { photoOf, photoSrc } from '../data/photos';
 import { COLLECTIONS, REGION_NAMES, progress } from '../data/collections';
 import TRAILS from '../data/trails.json';
-import { Avatar, Btn, Chip, Empty, Header, PlaceRow, b } from './common';
+import { Avatar, Btn, Chip, Empty, Header, PlaceRow, b, PageScroll } from './common';
 import { MAP_STYLE } from '../screens/MapScreen';
 import { AddStop } from '../screens/RouteScreen';
 import ReviewCard from './ReviewCard';
@@ -31,8 +33,7 @@ const Screen = ({ title, children, right }: { title: string; children: React.Rea
   const { pop } = useNav();
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
-      <Header onBack={pop} title={title} right={right} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+      <PageScroll onBack={pop} title={title} right={right} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">{children}</PageScroll>
     </View>
   );
 };
@@ -83,7 +84,7 @@ export function TravelerScreen({ id }: { id: string }) {
     setBusy(true);
     try { await setFollow(me.id, id, !p?.i_follow); await load(); } catch (e) { toast(trError(e)); } finally { setBusy(false); }
   }
-  if (p === undefined) return <Screen title={t('Gezgin')}><ActivityIndicator color={C.accent} /></Screen>;
+  if (p === undefined) return <Screen title={t('Gezgin')}><Loader /></Screen>;
   if (!p) return <Screen title={t('Gezgin')}><Empty title={t('Bu gezgin bulunamadı.')} /></Screen>;
   const stats: [string, number][] = [['Yer', p.visits], ['İl', p.provinces], ['Yorum', p.reviews], ['Fotoğraf', p.photos], ['Takipçi', p.followers], ['Takip', p.following]];
   let since = '';
@@ -170,7 +171,7 @@ export function SharedTripsScreen() {
           style={{ flex: 1, backgroundColor: C.surface, borderWidth: 1, borderColor: C.chipLine, borderRadius: R.pill, paddingHorizontal: 14, paddingVertical: 10, color: C.ink }} />
         <Btn kind="pri" small busy={busy} disabled={!title.trim()} label={t('Oluştur')} onPress={create} />
       </View>
-      {list === null ? <ActivityIndicator color={C.accent} style={{ marginTop: 16 }} /> : !list.length ? <Text style={[b.fine, { marginTop: 14 }]}>{t('Henüz ortak listen yok.')}</Text> : list.map((x) => (
+      {list === null ? <Loader style={{ marginTop: 16 }} /> : !list.length ? <Text style={[b.fine, { marginTop: 14 }]}>{t('Henüz ortak listen yok.')}</Text> : list.map((x) => (
         <Pressable key={x.id} onPress={() => push({ name: 'sharedTrip', id: x.id })} style={({ pressed }) => [b.row, pressed && { backgroundColor: C.line }]}>
           <Text style={{ fontSize: 22 }}>👥</Text>
           <View style={{ flex: 1 }}>
@@ -203,7 +204,7 @@ export function SharedTripScreen({ id }: { id: string }) {
     setTrip((a.data as STrip) || null); setItems((b2.data as any[]) || []); setMembers((c.data as any[]) || []);
   }, [id]);
   useEffect(() => { load().catch(() => setTrip(null)); }, [load]);
-  if (trip === undefined) return <Screen title={t('Ortak liste')}><ActivityIndicator color={C.accent} /></Screen>;
+  if (trip === undefined) return <Screen title={t('Ortak liste')}><Loader /></Screen>;
   if (!trip) return <Screen title={t('Ortak liste')}><Empty title={t('Bu listeyi göremiyorsun.')} note={t('Listeye katılmak için sana gönderilen bağlantıyı aç.')} /></Screen>;
   const owner = trip.owner === me?.id;
   async function add(pid: string) {
@@ -272,11 +273,11 @@ export function AddToShared({ placeId, open, onClose }: { placeId: string; open:
     onClose();
   }
   return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'flex-end' }}>
-        <Pressable style={{ backgroundColor: C.surface, borderTopLeftRadius: R.lg, borderTopRightRadius: R.lg, padding: 16, paddingBottom: 30 }}>
+    <SpringModal visible={open} onRequestClose={onClose}>
+      <Pressable scale={false} onPress={onClose} style={{ flex: 1, justifyContent: 'flex-end' }}>
+        <Pressable scale={false} style={{ backgroundColor: C.surface, borderTopLeftRadius: R.lg, borderTopRightRadius: R.lg, padding: 16, paddingBottom: 30 }}>
           <Text style={[b.h2, { fontSize: 18 }]}>{t('Ortak listeye ekle')}</Text>
-          {!me ? <Text style={b.fine}>{t('Ortak liste için giriş yap')}</Text> : list === null ? <ActivityIndicator color={C.accent} /> : (
+          {!me ? <Text style={b.fine}>{t('Ortak liste için giriş yap')}</Text> : list === null ? <Loader /> : (
             <>
               {list.map((tr) => <Pressable key={tr.id} onPress={() => pick(tr)} style={b.row}><Text style={{ fontSize: 18 }}>👥</Text><Text style={[b.rowN, { flex: 1 }]}>{tr.title}</Text><Text style={{ color: C.accent, fontWeight: '900' }}>＋</Text></Pressable>)}
               {!list.length && <Text style={b.fine}>{t('Henüz ortak listen yok.')}</Text>}
@@ -285,7 +286,7 @@ export function AddToShared({ placeId, open, onClose }: { placeId: string; open:
           )}
         </Pressable>
       </Pressable>
-    </Modal>
+    </SpringModal>
   );
 }
 
@@ -318,7 +319,7 @@ export function YearScreen() {
     }, () => setD({ visits: [], reviews: 0, photos: 0, likes: 0, journals: 0 }));
   }, [me?.id, year]); // eslint-disable-line
   if (!me) return <Screen title={t('Yıllık gezi özeti')}><Empty title={t('Özetini görmek için giriş yap')} /></Screen>;
-  if (!d) return <Screen title={t('Yıllık gezi özeti')}><ActivityIndicator color={C.accent} /></Screen>;
+  if (!d) return <Screen title={t('Yıllık gezi özeti')}><Loader /></Screen>;
   const prov = new Set(d.visits.map((p) => p.il)), regs = new Set(d.visits.map((p) => p.r));
   const cats: Record<string, number> = {}; d.visits.forEach((p) => { cats[p.c] = (cats[p.c] || 0) + 1; });
   const topCat = Object.entries(cats).sort((a, c) => c[1] - a[1])[0];
@@ -540,7 +541,7 @@ export function QuizScreen() {
         <Btn label={t('Oyna')} onPress={() => start('free')} style={{ marginTop: 10 }} />
       </View>
       <Text style={[b.h2, { fontSize: 18, marginTop: 16 }]}>{t('Bugünün skor tablosu')}</Text>
-      {top === null ? <ActivityIndicator color={C.accent} /> : !top.length ? <Text style={b.fine}>{t('Bugün henüz kimse oynamadı.')}</Text> : top.map((r, k) => (
+      {top === null ? <Loader /> : !top.length ? <Text style={b.fine}>{t('Bugün henüz kimse oynamadı.')}</Text> : top.map((r, k) => (
         <View key={k} style={{ flexDirection: 'row', paddingVertical: 7, borderBottomWidth: 1, borderBottomColor: C.line }}>
           <Text style={{ width: 30, color: C.muted, fontWeight: '800' }}>{k + 1}</Text>
           <Text style={{ flex: 1, color: C.ink, fontWeight: '700' }} numberOfLines={1}>{r.profiles?.name || '?'}</Text>
@@ -678,7 +679,7 @@ export function BlueFlagScreen() {
   return (
     <Screen title={t('Mavi Bayraklı plajlar')}>
       <Text style={{ color: C.muted, lineHeight: 20 }}>{t('Rehberdeki plajlardan Mavi Bayrak listelerinde yer alanlar. Mavi Bayrak; temiz su, güvenlik ve çevre yönetimi ölçütlerine göre her yıl verilir.')}</Text>
-      {!bf ? <ActivityIndicator color={C.accent} /> : ids.map((id) => byId(id)).filter(Boolean).map((p) => <PlaceRow key={p!.id} p={p!} hot={`🏳️ ${bfYear(bf, p!.id)}`} onPress={() => push({ name: 'place', id: p!.id })} />)}
+      {!bf ? <Loader /> : ids.map((id) => byId(id)).filter(Boolean).map((p) => <PlaceRow key={p!.id} p={p!} hot={`🏳️ ${bfYear(bf, p!.id)}`} onPress={() => push({ name: 'place', id: p!.id })} />)}
       <Btn kind="ghost" label="mavibayrak.org.tr" onPress={() => Linking.openURL('https://www.mavibayrak.org.tr/')} style={{ marginTop: 10 }} />
     </Screen>
   );
@@ -712,7 +713,7 @@ export function PhotoSpotBox({ p }: { p: Place }) {
       <Text style={b.boxT}>{`🌆 ${t('Mavi saat')}: ${trClock(s.set)}–${trClock(s.set + 0.5 * H)}`}</Text>
       {NATURE.has(p.c) && (!open ? <Pressable onPress={find} hitSlop={6} style={{ marginTop: 8 }}><Text style={{ color: C.link, fontWeight: '700' }}>{`🔭 ${t('Yakındaki seyir noktaları')}`}</Text></Pressable> : (
         <View style={{ marginTop: 8 }}>
-          {spots === null ? <ActivityIndicator color={C.accent} style={{ alignSelf: 'flex-start' }} /> : !spots.length ? <Text style={b.fine}>{t('3 km içinde işaretli seyir noktası bulunamadı.')}</Text> : spots.map((x, k) => (
+          {spots === null ? <Loader style={{ alignSelf: 'flex-start' }} /> : !spots.length ? <Text style={b.fine}>{t('3 km içinde işaretli seyir noktası bulunamadı.')}</Text> : spots.map((x, k) => (
             <Pressable key={k} onPress={() => Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${x.lat},${x.lng}`)} style={{ paddingVertical: 5 }}>
               <Text style={{ color: C.ink, fontWeight: '700' }}>{`🔭 ${x.n || t('Seyir noktası')} · ${fmtDist(x.d, num)}`}</Text>
             </Pressable>

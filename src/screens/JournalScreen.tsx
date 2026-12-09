@@ -1,5 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Platform, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { Loader } from '../components/Anim';
+import { SpringModal } from '../components/Sheet';
 import { Pressable } from '../components/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../i18n';
@@ -10,7 +12,7 @@ import { supabase, SITE_URL } from '../lib/supabase';
 import { pickImage, publicUrl, uploadImage, type Picked } from '../lib/images';
 import { useNav, useToast } from '../lib/ui';
 import { track } from '../lib/telemetry';
-import { Btn, Empty, Header, b } from '../components/common';
+import { Btn, Empty, Header, b, PageScroll } from '../components/common';
 import { PlaceThumb } from '../components/Extras';
 import { Expenses } from '../components/Extras3';
 import { catName, fold, type Place } from '../data/catalog';
@@ -48,15 +50,14 @@ export function JournalsScreen() {
   }
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
-      <Header onBack={pop} title={t('Gezi günlüklerim')} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
+      <PageScroll onBack={pop} title={t('Gezi günlüklerim')} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
         <Text style={{ color: C.muted, lineHeight: 20 }}>{t('Gezdiğin yerleri gün gün not et, fotoğraf ekle; istersen arkadaşlarınla bağlantıyla paylaş.')}</Text>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
           <TextInput value={title} onChangeText={setTitle} placeholder={t('Yeni günlük adı (ör. Kapadokya, Ekim)')} placeholderTextColor={C.muted} maxLength={80}
             style={{ flex: 1, height: 46, borderWidth: 1, borderColor: C.chipLine, borderRadius: R.md, paddingHorizontal: 12, color: C.ink, backgroundColor: C.surface }} onSubmitEditing={create} returnKeyType="done" />
           <Btn kind="pri" small label={`＋ ${t('Oluştur')}`} onPress={create} busy={busy} disabled={!title.trim()} />
         </View>
-        {list == null ? <ActivityIndicator color={C.accent} style={{ marginTop: 30 }} />
+        {list == null ? <Loader style={{ marginTop: 30 }} />
           : !list.length ? <Empty title={t('Henüz günlüğün yok')} note={t('Bir gezi için günlük oluştur, gittiğin yerleri ekledikçe hikâyen oluşsun.')} />
             : list.map((j) => (
               <Pressable key={j.id} onPress={() => push({ name: 'journal', id: j.id })} style={[b.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]} accessibilityRole="button">
@@ -68,7 +69,7 @@ export function JournalsScreen() {
                 <Text style={{ color: C.muted, fontSize: 20 }}>›</Text>
               </Pressable>
             ))}
-      </ScrollView>
+      </PageScroll>
     </View>
   );
 }
@@ -119,11 +120,10 @@ export default function JournalScreen({ id }: { id: string }) {
     if (paths.length) supabase.storage.from('photos').remove(paths).catch(() => {});
     toast('Günlük silindi'); pop();
   }
-  if (!j) return <View style={{ flex: 1, backgroundColor: C.screen }}><Header onBack={pop} title={t('Gezi günlüğü')} />{entries ? <Empty title={t('Bu günlük bulunamadı.')} /> : <ActivityIndicator color={C.accent} style={{ marginTop: 30 }} />}</View>;
+  if (!j) return <View style={{ flex: 1, backgroundColor: C.screen }}><Header onBack={pop} title={t('Gezi günlüğü')} />{entries ? <Empty title={t('Bu günlük bulunamadı.')} /> : <Loader style={{ marginTop: 30 }} />}</View>;
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
-      <Header onBack={pop} title={j.title} right={own ? <Pressable onPress={share} hitSlop={8} accessibilityRole="button"><Text style={{ color: C.accent, fontWeight: '800' }}>{`↗ ${t('Paylaş')}`}</Text></Pressable> : undefined} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 100 }}>
+      <PageScroll onBack={pop} title={j.title} right={own ? <Pressable onPress={share} hitSlop={8} accessibilityRole="button"><Text style={{ color: C.accent, fontWeight: '800' }}>{`↗ ${t('Paylaş')}`}</Text></Pressable> : undefined} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 100 }}>
         <Text style={{ color: C.muted }}>{`${j.started_on} · ${t('{1} kayıt', num((entries || []).length))}`}</Text>
         {own && (
           <View style={[b.box, { flexDirection: 'row', alignItems: 'center', gap: 10 }]}>
@@ -158,7 +158,7 @@ export default function JournalScreen({ id }: { id: string }) {
           </View>
         ))}
         {own && <Btn kind="ghost" label={t('Günlüğü sil')} onPress={delJournal} style={{ marginTop: 26 }} />}
-      </ScrollView>
+      </PageScroll>
       {own && (
         <View style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 16 }}>
           <Btn kind="pri" label={`＋ ${t('Kayıt ekle')}`} onPress={() => setAdding(true)} />
@@ -203,8 +203,8 @@ function AddEntry({ open, journalId, onClose, onDone }: { open: boolean; journal
     </Pressable>
   );
   return (
-    <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
-      <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: C.scrim }]} onPress={onClose} accessibilityLabel={t('Kapat')} />
+    <SpringModal visible={open} onRequestClose={onClose}>
+      <Pressable scale={false} style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t('Kapat')} />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, justifyContent: 'flex-end' }} pointerEvents="box-none">
         <View style={[s.sheet, { paddingBottom: insets.bottom + 14 }]}>
           <ScrollView keyboardShouldPersistTaps="handled">
@@ -235,7 +235,7 @@ function AddEntry({ open, journalId, onClose, onDone }: { open: boolean; journal
           </ScrollView>
         </View>
       </KeyboardAvoidingView>
-    </Modal>
+    </SpringModal>
   );
 }
 const s = StyleSheet.create({

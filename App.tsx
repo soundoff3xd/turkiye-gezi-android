@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { ActivityIndicator, Linking, Modal, StyleSheet, Text, View } from 'react-native';
+import { SpringModal } from './src/components/Sheet';
 import { Pressable } from './src/components/Tap';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StatusBar } from 'expo-status-bar';
@@ -43,7 +44,7 @@ import { decodeRoute } from './src/lib/stops';
 import { checkForUpdate, install, later as updLater, openInBrowser, useAutoUpdateCheck, useUpdate, VERSION } from './src/lib/update';
 import { BADGES, earned } from './src/data/badges';
 import { Btn } from './src/components/common';
-import { Splash, StackHost, TabIndicator, TabLayer } from './src/components/Anim';
+import { Splash, StackHost, TabIndicator, TabLayer, Loader } from './src/components/Anim';
 import { C, isDark } from './src/theme';
 import ErrorBoundary from './src/components/ErrorBoundary';
 import { installCrashHandler, track } from './src/lib/telemetry';
@@ -175,7 +176,7 @@ function UpdateModal() {
   else if (u.phase === 'install') { icon = '📲'; title = t('Kuruluma hazır'); body = t('Açılan ekranda "Yükle"ye dokun. Telefon izin isterse "Bu kaynağa izin ver"i açıp geri dön.'); }
   else if (u.phase === 'error') { icon = '⚠️'; title = t('Güncelleme indirilemedi'); body = t('İnternet bağlantını kontrol edip tekrar dene ya da tarayıcıdan indir.'); }
   return (
-    <Modal visible={u.show} transparent animationType="fade" onRequestClose={updLater}>
+    <SpringModal visible={u.show} onRequestClose={updLater} kind="center">
       <View style={s.dim}>
         <View style={s.card}>
           <Text style={{ fontSize: 34 }}>{icon}</Text>
@@ -189,7 +190,7 @@ function UpdateModal() {
               <Text style={{ color: C.muted, marginTop: 6, textAlign: 'center', fontWeight: '700' }}>%{u.pct}</Text>
             </View>
           )}
-          {u.phase === 'checking' && <ActivityIndicator style={{ marginTop: 14 }} color={C.accent} />}
+          {u.phase === 'checking' && <Loader style={{ marginTop: 14 }} />}
           {u.phase === 'ready' && <Btn kind="pri" label={`⬇ ${t('Güncelle')}`} onPress={install} style={{ alignSelf: 'stretch', marginTop: 16 }} />}
           {u.phase === 'install' && <Btn kind="pri" label={`📲 ${t('Kurulumu aç')}`} onPress={install} style={{ alignSelf: 'stretch', marginTop: 16 }} />}
           {u.phase === 'error' && <Btn kind="pri" label={t('Tekrar dene')} onPress={u.run ? install : checkForUpdate} style={{ alignSelf: 'stretch', marginTop: 16 }} />}
@@ -197,7 +198,7 @@ function UpdateModal() {
           {!busy || u.phase === 'down' ? <Btn kind="ghost" label={u.phase === 'none' ? t('Tamam') : u.phase === 'down' ? t('Arka planda devam et') : t('Sonra')} onPress={updLater} style={{ alignSelf: 'stretch', marginTop: 4 }} /> : null}
         </View>
       </View>
-    </Modal>
+    </SpringModal>
   );
 }
 
@@ -311,6 +312,6 @@ const s = StyleSheet.create({
   tabs: { flexDirection: 'row', backgroundColor: C.bar, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.chipLine, paddingTop: 6 },
   tab: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 2 },
   tabTxt: { fontSize: 12, fontWeight: '700', color: C.muted },
-  dim: { flex: 1, backgroundColor: C.scrim, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  dim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   card: { backgroundColor: C.surface, borderRadius: 22, padding: 22, alignItems: 'center', alignSelf: 'stretch' },
 });

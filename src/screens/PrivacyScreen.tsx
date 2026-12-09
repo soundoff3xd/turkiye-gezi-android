@@ -3,7 +3,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../i18n';
 import { useNav } from '../lib/ui';
-import { Header, b } from '../components/common';
+import { Header, b, PageScroll } from '../components/common';
 import { PRIVACY, PRIVACY_DATE } from '../data/privacy';
 import { C } from '../theme';
 
@@ -16,8 +16,7 @@ export default function PrivacyScreen({ onClose }: { onClose?: () => void }) {
   try { date = new Date(PRIVACY_DATE + 'T12:00:00').toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' }); } catch { /* */ }
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
-      <Header onBack={onClose || (() => nav?.pop())} title={t('Gizlilik ve KVKK')} />
-      <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: insets.bottom + 30 }}>
+      <PageScroll onBack={onClose || (() => nav?.pop())} title={t('Gizlilik ve KVKK')} contentContainerStyle={{ padding: 18, paddingBottom: insets.bottom + 30 }}>
         <Text style={{ color: C.ink, fontSize: 16, lineHeight: 23 }}>{t('Türkiye Gezi Rehberi’ni kullanırken bilgilerinin nasıl işlendiğini burada sade bir dille anlatıyoruz.')}</Text>
         {PRIVACY.map(([h, p]) => (
           <View key={h} style={{ marginTop: 18 }}>
@@ -26,7 +25,7 @@ export default function PrivacyScreen({ onClose }: { onClose?: () => void }) {
           </View>
         ))}
         <Text style={b.fine}>{t('Son güncelleme: {1}', date)}</Text>
-      </ScrollView>
+      </PageScroll>
     </View>
   );
 }

@@ -9,7 +9,7 @@ import { useT } from '../i18n';
 import { useStore } from '../lib/store';
 import { useNav, useToast } from '../lib/ui';
 import { track } from '../lib/telemetry';
-import { Btn, Header, b } from '../components/common';
+import { Btn, Header, b, PageScroll } from '../components/common';
 import { PROVINCES } from '../data/catalog';
 import shapes from '../data/prov_shapes.json';
 import { C, R } from '../theme';
@@ -62,8 +62,7 @@ export default function PaintScreen() {
   const visitedIl = Object.entries(per).sort((a, b2) => b2[1] - a[1]);
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
-      <Header onBack={pop} title={t('Türkiye haritam')} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }}>
+      <PageScroll onBack={pop} title={t('Türkiye haritam')} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }}>
         <View ref={card} collapsable={false} style={{ backgroundColor: C.surface, borderRadius: R.lg, padding: 16, borderWidth: 1, borderColor: C.line }}>
           <Text style={{ color: C.accent, fontWeight: '800', fontSize: 12, letterSpacing: 0.6 }}>{t('Türkiye haritam').toLocaleUpperCase(lang)}</Text>
           <Text style={{ color: C.ink, fontWeight: '900', fontSize: 30, marginTop: 2 }}>{t('{1} / {2} il', num(done), num(total))}</Text>
@@ -98,7 +97,7 @@ export default function PaintScreen() {
             </View>
           </View>
         ) : <Text style={[b.fine, { textAlign: 'center' }]}>{t('Bir yerin sayfasında “Gittim mi?” düğmesine bastıkça iller burada renklenir.')}</Text>}
-      </ScrollView>
+      </PageScroll>
     </View>
   );
 }

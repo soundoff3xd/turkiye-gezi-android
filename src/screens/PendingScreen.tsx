@@ -5,7 +5,7 @@ import { useT } from '../i18n';
 import { useStore, type Suggestion } from '../lib/store';
 import { useAuth, trError } from '../lib/auth';
 import { useNav, useToast } from '../lib/ui';
-import { Avatar, Btn, Empty, Header, b } from '../components/common';
+import { Avatar, Btn, Empty, Header, b, PageScroll } from '../components/common';
 import { DAILY, NEED, REPORT_LIMIT, STATUS_TXT, catName } from '../data/catalog';
 import { C, R } from '../theme';
 
@@ -38,8 +38,7 @@ export default function PendingScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
-      <Header onBack={pop} title={t('Önerilen yerler')} right={<Btn label={`＋ ${t('Yer öner')}`} kind="pri" small onPress={() => push({ name: 'suggest' })} />} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }}>
+      <PageScroll onBack={pop} title={t('Önerilen yerler')} right={<Btn label={`＋ ${t('Yer öner')}`} kind="pri" small onPress={() => push({ name: 'suggest' })} />} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }}>
         <View style={b.box}>
           <Text style={{ fontWeight: '800', color: C.ink, marginBottom: 4 }}>{t('Nasıl doğrulanıyor?')}</Text>
           <Text style={b.boxT}>{t('1. Otomatik kontrol: konum Türkiye içinde mi, aynı yer zaten var mı, uygunsuz ifade ya da bağlantı var mı, kanıt fotoğrafı eklenmiş mi.')}</Text>
@@ -84,7 +83,7 @@ export default function PendingScreen() {
             </View>
           );
         })}
-      </ScrollView>
+      </PageScroll>
     </View>
   );
 }

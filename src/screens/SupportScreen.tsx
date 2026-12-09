@@ -6,7 +6,7 @@ import { useT } from '../i18n';
 import { supabase, SITE_URL } from '../lib/supabase';
 import { track } from '../lib/telemetry';
 import { useNav, useToast } from '../lib/ui';
-import { Header, b } from '../components/common';
+import { Header, b, PageScroll } from '../components/common';
 import { C, R } from '../theme';
 
 /* Bize destek olun: kart bilgisi uygulamada ALINMAZ; ödeme, ödeme kuruluşunun (Shopier) güvenli sayfasında yapılır.
@@ -52,8 +52,7 @@ export default function SupportScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
-      <Header onBack={pop} title={t('Bize destek olun')} />
-      <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: insets.bottom + 30 }}>
+      <PageScroll onBack={pop} title={t('Bize destek olun')} contentContainerStyle={{ padding: 18, paddingBottom: insets.bottom + 30 }}>
         <View style={{ width: 56, height: 56, borderRadius: 18, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center' }}>
           <Text style={{ fontSize: 28, color: C.accent }}>♥</Text>
         </View>
@@ -93,7 +92,7 @@ export default function SupportScreen() {
             </Pressable>
           ))}
         </View>
-      </ScrollView>
+      </PageScroll>
     </View>
   );
 }

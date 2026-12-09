@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LANGS, useT } from '../i18n';
 import { useNav } from '../lib/ui';
 import { useUnread } from '../lib/inbox';
-import { Header } from '../components/common';
+import { Header, PageScroll } from '../components/common';
 import { C, R, isDark } from '../theme';
 import { useSfxOn } from '../lib/sfx';
 import { useHapOn } from '../lib/feel';
@@ -30,8 +30,7 @@ export default function SettingsScreen() {
   ];
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
-      <Header onBack={pop} title={t('Ayarlar')} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24 }}>
+      <PageScroll onBack={pop} title={t('Ayarlar')} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 24 }}>
         <View style={s.card}>
           {rows.map(([icon, label, fn, note, badge], i) => (
             <Pressable key={label} onPress={fn} style={({ pressed }) => [s.row, i > 0 && s.line, pressed && { backgroundColor: C.line }]} accessibilityRole="button">
@@ -68,7 +67,7 @@ export default function SettingsScreen() {
             <Switch value={calm || systemReduceMotion()} disabled={systemReduceMotion()} onValueChange={setCalm} trackColor={{ true: C.accent, false: C.chipLine }} thumbColor="#FFFFFF" />
           </Pressable>
         </View>
-      </ScrollView>
+      </PageScroll>
     </View>
   );
 }

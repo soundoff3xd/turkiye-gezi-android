@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Animated, Easing, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Pressable, reduceMotion } from '../components/Tap';
 import { Pop, PulseRing } from '../components/Fx';
-import { Atom } from '../components/Anim';
+import { Atom, Loader } from '../components/Anim';
 import { feel } from '../lib/feel';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
@@ -261,7 +261,7 @@ export default function NavScreen({ stops: initStops, mode, avoid = [] }: { stop
                 <Text style={[s.brkT, { flex: 1 }]}>{t('İleride mola yerleri')}</Text>
                 <Pressable onPress={() => setBrk(null)} hitSlop={10}><Text style={{ color: C.muted, fontSize: 18, fontWeight: '800' }}>✕</Text></Pressable>
               </View>
-              {!brItems ? <ActivityIndicator style={{ marginTop: 10 }} color={C.accent} /> : !brItems.length ? <Text style={{ color: C.muted, marginTop: 8 }}>{t('Önümüzdeki 45 km içinde bulunamadı.')}</Text> : brItems.map((a) => (
+              {!brItems ? <Loader style={{ marginTop: 10 }} /> : !brItems.length ? <Text style={{ color: C.muted, marginTop: 8 }}>{t('Önümüzdeki 45 km içinde bulunamadı.')}</Text> : brItems.map((a) => (
                 <Pressable key={`${a.lat},${a.lng}`} onPress={() => addBreak(a)} style={s.brkRow}>
                   <Text style={{ fontSize: 18 }}>{kindIcon(a.k)}</Text>
                   <Text style={{ flex: 1, color: C.ink, fontWeight: '700' }} numberOfLines={1}>{a.n || t('Mola')}</Text>

@@ -146,3 +146,29 @@ const s = StyleSheet.create({
   gripHit: { alignSelf: 'stretch', alignItems: 'center', paddingTop: 10, paddingBottom: 8 },
   grip: { width: 42, height: 5, borderRadius: 3, backgroundColor: C.chipLine },
 });
+
+/* =========================================================================
+   Eski pencerelerin yerine geçen yaylı pencere: React Native Modal ile aynı kullanım
+   (visible, onRequestClose), ama karartma ayrı solar; içerik "sheet" ise alttan yaylanarak gelir,
+   "center" ise ortada büyüyerek belirir. Kapanırken de animasyonla gider.
+   ========================================================================= */
+export function SpringModal({ visible, onRequestClose, children, kind = 'sheet' }: { visible: boolean; onRequestClose: () => void; children: React.ReactNode; kind?: 'sheet' | 'center' }) {
+  const { height } = useWindowDimensions();
+  const [shown, setShown] = useState(visible);
+  const a = useRef(new Animated.Value(visible ? 1 : 0)).current;
+  useEffect(() => {
+    if (visible) { setShown(true); a.setValue(reduceMotion() ? 1 : 0); if (!reduceMotion()) Animated.spring(a, { toValue: 1, stiffness: 320, damping: kind === 'center' ? 22 : 32, mass: 1, useNativeDriver: true }).start(); }
+    else if (shown) Animated.timing(a, { toValue: 0, duration: reduceMotion() ? 1 : 170, useNativeDriver: true }).start(() => setShown(false));
+  }, [visible]); // eslint-disable-line
+  if (!shown) return null;
+  return (
+    <Modal visible transparent animationType="none" onRequestClose={onRequestClose} statusBarTranslucent>
+      <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: C.scrim, opacity: a }]} />
+      <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, kind === 'center'
+        ? { opacity: a, transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.88, 1] }) }] }
+        : { transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [height * 0.55, 0] }) }] }]}>
+        {children}
+      </Animated.View>
+    </Modal>
+  );
+}

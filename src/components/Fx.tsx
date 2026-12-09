@@ -278,3 +278,28 @@ export function PulseRing({ color, size = 44, rings = 2, period = 1900 }: { colo
     </View>
   );
 }
+
+/* sekme çubuğu: seçili sekmenin altındaki çizgi yaylanarak kayar ve genişliği yeni sekmeye uyar */
+export function TabsBar<K extends string>({ items, value, onChange, style }: { items: [K, string][]; value: K; onChange: (k: K) => void; style?: any }) {
+  const [lay, setLay] = useState<Record<string, { x: number; w: number }>>({});
+  const x = useRef(new Animated.Value(0)).current, w = useRef(new Animated.Value(1)).current;
+  const L = lay[value];
+  useEffect(() => {
+    if (!L) return;
+    Animated.parallel([
+      Animated.spring(x, { toValue: L.x + L.w / 2 - 50, stiffness: 420, damping: 30, mass: 1, useNativeDriver: true }),
+      Animated.spring(w, { toValue: Math.max(0.2, (L.w - 16) / 100), stiffness: 420, damping: 30, mass: 1, useNativeDriver: true }),
+    ]).start();
+  }, [L?.x, L?.w]); // eslint-disable-line
+  return (
+    <Animated.ScrollView horizontal showsHorizontalScrollIndicator={false} style={[{ flexGrow: 0, borderBottomWidth: 1, borderBottomColor: C.line }, style]} accessibilityRole="tablist">
+      {items.map(([k, l]) => (
+        <Pressable key={k} scale={false} onLayout={(e: any) => { const { x: lx, width: lw } = e.nativeEvent.layout; setLay((o) => (o[k]?.x === lx && o[k]?.w === lw ? o : { ...o, [k]: { x: lx, w: lw } })); }}
+          onPress={() => { if (k !== value) { feel.focus(); onChange(k); } }} style={{ paddingVertical: 11, paddingHorizontal: 12 }} accessibilityRole="tab" accessibilityState={{ selected: value === k }}>
+          <Text style={{ fontWeight: '800', color: value === k ? C.ink : C.muted }}>{l}</Text>
+        </Pressable>
+      ))}
+      {!!L && <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, bottom: 0, width: 100, height: 3, borderRadius: 2, backgroundColor: C.accent, transform: [{ translateX: x }, { scaleX: w }] }} />}
+    </Animated.ScrollView>
+  );
+}

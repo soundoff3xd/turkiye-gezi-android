@@ -3,7 +3,7 @@ import { ActivityIndicator, Animated, Linking, Modal, ScrollView, Share, StyleSh
 import { Pressable, reduceMotion } from '../components/Tap';
 import { Sheet } from '../components/Sheet';
 import { Pop, PulseRing } from '../components/Fx';
-import { Atom } from '../components/Anim';
+import { Atom, Loader } from '../components/Anim';
 import { feel } from '../lib/feel';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Camera, GeoJSONSource, Layer, Map, Marker, type CameraRef } from '@maplibre/maplibre-react-native';
@@ -284,7 +284,7 @@ export default function RouteScreen({ id, ids, stops: initStops, mode: initMode,
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
               {ALONG_KINDS.map(([k, icon, label]) => <Chip key={k} label={`${icon} ${t(label)}`} on={alongKind === k} onPress={() => loadAlong(k)} />)}
             </View>
-            {alongBusy && <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', marginTop: 12 }}><ActivityIndicator color={C.accent} /><Text style={{ color: C.muted }}>{t('Aranıyor…')}</Text></View>}
+            {alongBusy && <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', marginTop: 12 }}><Loader /><Text style={{ color: C.muted }}>{t('Aranıyor…')}</Text></View>}
             {along && !alongBusy && (along.length === 0 ? <Text style={b.fine}>{t('Rotanın yakınında bulunamadı.')}</Text> : (
               <View style={{ marginTop: 8 }}>
                 {pickSpread(along, 12).map((a) => (

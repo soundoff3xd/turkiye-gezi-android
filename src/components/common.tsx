@@ -1,7 +1,7 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { ActivityIndicator, Animated, Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { FloatIcon, showPreview, useMorph } from './Fx';
-import { Pressable } from './Tap';
+import { Pressable, reduceMotion } from './Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../i18n';
 import { useStore } from '../lib/store';
@@ -48,6 +48,28 @@ export function Chip({ label, on, onPress, count }: { label: string; on?: boolea
     <Pressable onPress={onPress} hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }} style={[b.chip, on && b.chipOn]} accessibilityRole="button" accessibilityState={{ selected: !!on }}>
       <Text style={[b.chipTxt, on && { color: '#FFFFFF' }]}>{label}{count != null ? `  ${count}` : ''}</Text>
     </Pressable>
+  );
+}
+
+/* Sayfa: başlık çubuğu + kayan içerik. Sayfanın başında büyük başlık durur; kaydırınca solup
+   küçülür ve adı üst çubuğa geçer (Apple'ın büyük başlıkları gibi). İçerik açılışta hafifçe yukarı süzülerek gelir. */
+export function PageScroll({ title, onBack, right, children, big = true, ...rest }: { title?: string; onBack?: () => void; right?: React.ReactNode; children: React.ReactNode; big?: boolean; [k: string]: any }) {
+  const y = useRef(new Animated.Value(0)).current;
+  const show = big && !!title;
+  const op = y.interpolate({ inputRange: [18, 52], outputRange: [0, 1], extrapolate: 'clamp' });
+  const rise = useRef(new Animated.Value(reduceMotion() ? 1 : 0)).current;
+  useEffect(() => { if (!reduceMotion()) Animated.spring(rise, { toValue: 1, stiffness: 260, damping: 26, mass: 1, useNativeDriver: true }).start(); }, [rise]);
+  return (
+    <>
+      <Header onBack={onBack} title={title} right={right} titleOpacity={show ? op : undefined} />
+      <Animated.ScrollView {...rest} scrollEventThrottle={16} onScroll={Animated.event([{ nativeEvent: { contentOffset: { y } } }], { useNativeDriver: true })}>
+        {show && (
+          <Animated.Text style={[b.bigTitle, { opacity: Animated.subtract(1, op), transform: [{ translateY: y.interpolate({ inputRange: [-80, 0, 60], outputRange: [16, 0, -6], extrapolate: 'clamp' }) }, { scale: y.interpolate({ inputRange: [-80, 0], outputRange: [1.08, 1], extrapolate: 'clamp' }) }] }]}
+            accessibilityRole="header" numberOfLines={2}>{title}</Animated.Text>
+        )}
+        <Animated.View style={{ opacity: rise, transform: [{ translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [16, 0] }) }] }}>{children}</Animated.View>
+      </Animated.ScrollView>
+    </>
   );
 }
 
@@ -113,6 +135,7 @@ export const b = StyleSheet.create({
   chip: { backgroundColor: C.surface, borderRadius: R.pill, paddingHorizontal: 15, paddingVertical: 9, borderWidth: 1, borderColor: C.chipLine },
   chipOn: { backgroundColor: C.solid, borderColor: C.solid },
   chipTxt: { color: C.ink, fontSize: 14, fontWeight: '600' },
+  bigTitle: { color: C.ink, fontSize: 30, fontWeight: '900', letterSpacing: -0.5, marginBottom: 10, marginTop: -2, transformOrigin: 'left' } as any,
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingBottom: 8, backgroundColor: C.screen, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.line, gap: 6 },
   back: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   htitle: { flex: 1, fontSize: 18, fontWeight: '800', color: C.ink },

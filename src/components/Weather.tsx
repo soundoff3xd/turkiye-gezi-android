@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { Loader } from './Anim';
 import { useT } from '../i18n';
 import { b } from './common';
 import { C, R } from '../theme';
@@ -45,7 +46,7 @@ export default function Weather({ lat, lng }: { lat: number; lng: number }) {
     <View style={b.box}>
       <Text style={b.boxH}>{t('Hava durumu')}</Text>
       {err ? <Text style={{ color: C.muted }}>{t('Hava durumu şu an alınamadı.')}</Text>
-        : !w ? <ActivityIndicator color={C.accent} style={{ alignSelf: 'flex-start', marginVertical: 6 }} />
+        : !w ? <Loader style={{ alignSelf: 'flex-start', marginVertical: 6 }} />
           : (
             <>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 2 }}>

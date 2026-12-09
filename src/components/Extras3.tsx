@@ -3,7 +3,7 @@ import { Image, Linking, ScrollView, Text, TextInput, View } from 'react-native'
 import { Pressable } from './Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../i18n';
-import { Btn, Chip, Empty, Header, b } from './common';
+import { Btn, Chip, Empty, Header, b, PageScroll } from './common';
 import ReportSheet, { type ReportReq } from './ReportSheet';
 import AccountMenu from './AccountMenu';
 import { supabase } from '../lib/supabase';
@@ -193,8 +193,7 @@ export function FestivalScreen() {
   const list = (FEST as Fest[]).filter((f) => !m || f[2].includes(m)).sort((a, c) => ((a[2][0] - now + 12) % 12) - ((c[2][0] - now + 12) % 12));
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
-      <Header onBack={pop} title={t('Festival takvimi')} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }}>
+      <PageScroll onBack={pop} title={t('Festival takvimi')} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }}>
         <Text style={{ color: C.muted, lineHeight: 20 }}>{t('Her yıl tekrarlanan festival ve şenlikler. Tarihler yıldan yıla değişebilir; gitmeden önce resmî duyuruları kontrol et.')}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingVertical: 10 }}>
           <Chip label={t('Yakında')} on={!m} onPress={() => setM(0)} />
@@ -207,7 +206,7 @@ export function FestivalScreen() {
             <Text style={{ color: C.ink, lineHeight: 20, marginTop: 4 }}>{t(f[3])}</Text>
           </Pressable>
         ))}
-      </ScrollView>
+      </PageScroll>
     </View>
   );
 }
@@ -387,8 +386,7 @@ export function HelpScreen() {
   const [open, setOpen] = useState<number | null>(0);
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
-      <Header onBack={pop} title={t('Yardım ve sık sorulanlar')} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }}>
+      <PageScroll onBack={pop} title={t('Yardım ve sık sorulanlar')} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }}>
         <View style={[b.box, { marginTop: 0 }]}>
           <Text style={b.boxH}>{t('Dört ana bölüm')}</Text>
           {[['🗺', 'Harita', 'Tüm yerler haritada; işarete dokun, yerin sayfası açılsın.'], ['🧭', 'Keşfet', 'Arama, bölge ve kategori, sıralama, bugünün önerileri.'], ['📋', 'Planla', 'Gezi listesi, hazır rotalar, festivaller, günlük ve sözlük.'], ['📷', 'Vitrin', 'Gezginlerin fotoğrafları ve haftanın fotoğrafı.']].map(([ic, l, d]) => (
@@ -406,7 +404,7 @@ export function HelpScreen() {
           </Pressable>
         ))}
         <Btn label={`💬 ${t('Görüş ve öneri gönder')}`} onPress={() => push({ name: 'feedback' })} style={{ marginTop: 16 }} />
-      </ScrollView>
+      </PageScroll>
     </View>
   );
 }

@@ -8,7 +8,7 @@ import { useStore } from '../lib/store';
 import { trError } from '../lib/auth';
 import { pickImage, type Picked } from '../lib/images';
 import { useNav, useToast } from '../lib/ui';
-import { Btn, Header, b } from '../components/common';
+import { Btn, Header, b, PageScroll } from '../components/common';
 import { BAD_WORDS, DAILY, GROUPS, NEED, PROVINCES, SUBS, fold, inTurkey, meters, nearestProvince } from '../data/catalog';
 import { C, R } from '../theme';
 import { MAP_STYLE } from './MapScreen';
@@ -75,8 +75,7 @@ export default function SuggestScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.screen }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Header onBack={pop} title={t('Yer öner')} />
-      <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
+      <PageScroll onBack={pop} title={t('Yer öner')} contentContainerStyle={{ padding: 18, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
         <Text style={{ color: C.muted, lineHeight: 20 }}>{t('Önerin otomatik kontrollerden geçer, sonra {1} kullanıcı onaylayınca haritaya eklenir. Şikâyet alan öneriler moderatöre gider.', NEED)}</Text>
         <Text style={[b.boxH, { marginTop: 16 }]}>{t('Yer adı')}</Text>
         <TextInput value={n} onChangeText={setN} maxLength={60} style={field} placeholder={t('Örn. Tortum Şelalesi')} placeholderTextColor={C.muted} />
@@ -115,7 +114,7 @@ export default function SuggestScreen() {
         )}
         <Text style={b.fine}>{t('Kişi başı günde {1} öneri hakkı var.', DAILY)}</Text>
         <Btn label={t('Öneriyi gönder')} kind="pri" onPress={submit} busy={busy} style={{ marginTop: 14 }} />
-      </ScrollView>
+      </PageScroll>
 
       <Modal visible={picker === 'map'} animationType="slide" onRequestClose={() => setPicker(null)}>
         <PickMap initial={pt} onCancel={() => setPicker(null)} onPick={(p) => { setPt(p); if (p.inTr) setIl(nearestProvince(p.lat, p.lng)); setPicker(null); }} />

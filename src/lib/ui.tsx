@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { BackHandler, StyleSheet, Text, View } from 'react-native';
+import { Animated, BackHandler, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../i18n';
 import { C, R } from '../theme';
@@ -105,14 +105,30 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
       <NavStateCtx.Provider value={navState}>
       <ToastCtx.Provider value={toast}>
         {children}
-        {msg && (
-          <View style={[s.toast, { bottom: insets.bottom + 96 }]} pointerEvents="none" accessibilityLiveRegion="polite">
-            <Text style={s.txt}>{msg}</Text>
-          </View>
-        )}
+        <ToastView msg={msg} bottom={insets.bottom + 96} />
       </ToastCtx.Provider>
       </NavStateCtx.Provider>
     </NavCtx.Provider>
+  );
+}
+
+/* bildirim kutusu: alttan yaylanarak gelir, yeni mesajda hafifçe zıplar, kaybolurken solar */
+function ToastView({ msg, bottom }: { msg: string | null; bottom: number }) {
+  const a = useRef(new Animated.Value(0)).current;
+  const [txt, setTxt] = useState<string | null>(null);
+  useEffect(() => {
+    if (msg) {
+      setTxt(msg); a.stopAnimation();
+      a.setValue(0);
+      Animated.spring(a, { toValue: 1, stiffness: 380, damping: 22, mass: 1, useNativeDriver: true }).start();
+    } else Animated.timing(a, { toValue: 0, duration: 180, useNativeDriver: true }).start(({ finished }) => { if (finished) setTxt(null); });
+  }, [msg, a]);
+  if (!txt) return null;
+  return (
+    <Animated.View style={[s.toast, { bottom, opacity: a.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }), transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) }, { scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1] }) }] }]}
+      pointerEvents="none" accessibilityLiveRegion="polite">
+      <Text style={s.txt}>{txt}</Text>
+    </Animated.View>
   );
 }
 

@@ -453,3 +453,8 @@ export function PageLoader({ signal }: { signal: string }) {
     </View>
   );
 }
+
+/* yükleniyor: dönen simge yerine marka atomu (hilal ve yıldızlar) — sayfa içi bekleme yerleri için */
+export function Loader({ size = 46, style }: { size?: number; style?: StyleProp<ViewStyle> }) {
+  return <View style={[{ alignSelf: 'center', marginVertical: 6 }, style]} accessibilityLabel="…" accessible><Atom size={size} /></View>;
+}

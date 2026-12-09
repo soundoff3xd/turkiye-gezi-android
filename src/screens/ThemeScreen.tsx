@@ -8,7 +8,7 @@ import { useNav, useToast } from '../lib/ui';
 import { useAuth } from '../lib/auth';
 import { supabase } from '../lib/supabase';
 import { track } from '../lib/telemetry';
-import { Btn, Header, b } from '../components/common';
+import { Btn, Header, b, PageScroll } from '../components/common';
 import { readThemeCfg, saveThemeCfg } from '../Boot';
 import { SOUND_KINDS, useSfxOn, useSoundKind } from '../lib/sfx';
 import { FONT_NAMES, loadPreviewFonts } from '../lib/fonts';
@@ -61,8 +61,7 @@ export default function ThemeScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
-      <Header onBack={pop} title={t('Temalar')} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 40 }}>
+      <PageScroll onBack={pop} title={t('Temalar')} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 40 }}>
         {/* önizleme: seçilen renklerle örnek bir yer kartı */}
         <Text style={b.boxH}>{t('Önizleme')}</Text>
         <View style={{ borderRadius: R.lg, overflow: 'hidden', borderWidth: 1, borderColor: C.line }}>
@@ -164,7 +163,7 @@ export default function ThemeScreen() {
 
         <Btn kind="pri" label={t('Kaydet')} disabled={!changed} onPress={save} style={{ marginTop: 24 }} />
         <Text style={b.fine}>{t('Tema, uygulamayı kapatıp açtığında değişir.')} {me ? t('Seçimin hesabına da kaydedilir; sitede ve diğer telefonlarında da aynı görünür.') : ''}</Text>
-      </ScrollView>
+      </PageScroll>
     </View>
   );
 }

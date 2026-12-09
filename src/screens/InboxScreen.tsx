@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { Loader } from '../components/Anim';
 import { Pressable } from '../components/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../i18n';
 import { useStore } from '../lib/store';
 import { useNav } from '../lib/ui';
 import { loadNotes, markAllRead, type Note } from '../lib/inbox';
-import { Empty, Header, b } from '../components/common';
+import { Empty, Header, b, PageScroll } from '../components/common';
 import { C, R } from '../theme';
 
 const ICON: Record<Note['kind'], string> = { reply: '💬', like: '♥', photo_like: '📷', approved: '✅', answer: '❓', follow: '👤', trip_join: '👥' };
@@ -38,9 +39,8 @@ export default function InboxScreen() {
   };
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
-      <Header onBack={pop} title={t('Bildirimler')} right={<Pressable onPress={load} hitSlop={8} accessibilityLabel={t('Yenile')}><Text style={{ color: C.accent, fontWeight: '800' }}>↻</Text></Pressable>} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }}>
-        {list == null ? <ActivityIndicator color={C.accent} style={{ marginTop: 30 }} />
+      <PageScroll onBack={pop} title={t('Bildirimler')} right={<Pressable onPress={load} hitSlop={8} accessibilityLabel={t('Yenile')}><Text style={{ color: C.accent, fontWeight: '800' }}>↻</Text></Pressable>} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }}>
+        {list == null ? <Loader style={{ marginTop: 30 }} />
           : err ? <Empty title={t('Bildirimler yüklenemedi.')} note={t('İnternet bağlantını kontrol et.')} action={t('Tekrar dene')} onAction={load} />
             : !list.length ? <Empty title={t('Henüz bildirimin yok')} note={t('Yorumlarına yanıt gelince ya da biri beğenince burada görürsün.')} />
               : list.map((n) => {
@@ -58,7 +58,7 @@ export default function InboxScreen() {
                   </Pressable>
                 );
               })}
-      </ScrollView>
+      </PageScroll>
     </View>
   );
 }

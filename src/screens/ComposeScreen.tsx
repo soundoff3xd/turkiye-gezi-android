@@ -7,7 +7,7 @@ import { useStore } from '../lib/store';
 import { trError } from '../lib/auth';
 import { pickImage, type Picked } from '../lib/images';
 import { useNav, useNavState, useToast } from '../lib/ui';
-import { Btn, Header, b } from '../components/common';
+import { Btn, Header, b, PageScroll } from '../components/common';
 import { C, R } from '../theme';
 
 /* Yorum yaz: yıldız puanı zorunlu, metin veya fotoğraftan en az biri */
@@ -42,8 +42,7 @@ export default function ComposeScreen({ id }: { id: string }) {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.screen }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <Header onBack={pop} title={t('Deneyimini paylaş')} />
-      <ScrollView contentContainerStyle={{ padding: 18, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
+      <PageScroll onBack={pop} title={t('Deneyimini paylaş')} contentContainerStyle={{ padding: 18, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
         <Text style={b.h2}>{p?.n}</Text>
         <Text style={[b.boxH, { marginTop: 16 }]}>{t('Puanın')}</Text>
         <View style={{ flexDirection: 'row', gap: 6 }} accessibilityRole="radiogroup">
@@ -70,7 +69,7 @@ export default function ComposeScreen({ id }: { id: string }) {
         )}
         <Text style={b.fine}>{t('Yıldız puanı ve yorum ya da fotoğraftan en az biri gerekli.')}</Text>
         <Btn label={t('Paylaş')} kind="pri" onPress={submit} disabled={!can} busy={busy} style={{ marginTop: 18 }} />
-      </ScrollView>
+      </PageScroll>
     </KeyboardAvoidingView>
   );
 }

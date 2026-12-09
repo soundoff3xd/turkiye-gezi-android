@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Linking, ScrollView, Text, TextInput, View } from 'react-native';
+import { Loader } from './Anim';
 import { Pressable } from './Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useT } from '../i18n';
-import { Btn, Chip, Header, b } from './common';
+import { Btn, Chip, Header, b, PageScroll } from './common';
 import { supabase } from '../lib/supabase';
 import { useLocation, fmtDist } from '../lib/location';
 import { useNav } from '../lib/ui';
@@ -153,8 +154,7 @@ export function EmergencyScreen() {
   useEffect(() => { load('hospital'); }, []); // eslint-disable-line
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
-      <Header onBack={pop} title={t('Acil durum')} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }}>
+      <PageScroll onBack={pop} title={t('Acil durum')} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }}>
         {NUMBERS.map(([n, l, d], i) => (
           <Pressable key={n} onPress={() => Linking.openURL(`tel:${n}`)} accessibilityRole="button" accessibilityLabel={`${t(l)} ${n}`}
             style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 14, backgroundColor: i === 0 ? '#C62828' : C.surface, borderRadius: R.lg, borderWidth: i === 0 ? 0 : 1, borderColor: C.line, padding: 14, marginTop: i ? 10 : 0 }, pressed && { opacity: 0.85 }]}>
@@ -180,7 +180,7 @@ export function EmergencyScreen() {
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
           {ER_KINDS.map(([k, ic, l]) => <Chip key={k} label={`${ic} ${t(l)}`} on={kind === k} onPress={() => load(k)} />)}
         </View>
-        {state === 'loading' && <ActivityIndicator color={C.accent} style={{ marginTop: 16 }} />}
+        {state === 'loading' && <Loader style={{ marginTop: 16 }} />}
         {state === 'noloc' && <Text style={b.fine}>{t('Yakındaki yerleri görmek için konum izni ver.')}</Text>}
         {state === 'error' && <View><Text style={b.fine}>{t('Şu an yüklenemedi. İnternet bağlantını kontrol et.')}</Text><Btn small label={t('Tekrar dene')} onPress={() => load(kind)} style={{ marginTop: 8, alignSelf: 'flex-start' }} /></View>}
         {items && items.length === 0 && <Text style={b.fine}>{t('Yakında bulunamadı.')}</Text>}
@@ -196,7 +196,7 @@ export function EmergencyScreen() {
         ))}
         {kind === 'pharmacy' && <Text style={b.fine}>{t('Gece ve tatil günlerinde nöbetçi eczane listesi her eczanenin kapısında asılıdır.')}</Text>}
         <Text style={b.fine}>© OpenStreetMap</Text>
-      </ScrollView>
+      </PageScroll>
     </View>
   );
 }
@@ -240,9 +240,8 @@ export function FxScreen() {
   const fmt = (n: number, c: string) => { try { return n.toLocaleString(lang, { style: 'currency', currency: c, maximumFractionDigits: 2 }); } catch { return `${n.toFixed(2)} ${c}`; } };
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
-      <Header onBack={pop} title={t('Döviz çevirici')} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
-        {!fx ? <ActivityIndicator color={C.accent} style={{ marginTop: 20 }} /> : (
+      <PageScroll onBack={pop} title={t('Döviz çevirici')} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
+        {!fx ? <Loader style={{ marginTop: 20 }} /> : (
           <>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
               {FX_CODES.filter((c) => fx.rates[c]).map((c) => <Chip key={c} label={c} on={cur === c} onPress={() => setCur(c)} />)}
@@ -267,7 +266,7 @@ export function FxScreen() {
         )}
         {fx === null && <Text style={b.fine}>{t('Kurlar şu an alınamadı.')}</Text>}
         <Btn label={`🏷 ${t('Fiyat rehberi')}`} onPress={() => push({ name: 'prices' })} style={{ marginTop: 16 }} />
-      </ScrollView>
+      </PageScroll>
     </View>
   );
 }
@@ -286,9 +285,8 @@ export function PricesScreen() {
   }, []);
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
-      <Header onBack={pop} title={t('Fiyat rehberi')} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }}>
-        {g === undefined ? <ActivityIndicator color={C.accent} style={{ marginTop: 20 }} /> : !g ? <Text style={b.fine}>{t('Fiyat rehberi şu an yüklenemedi.')}</Text> : (
+      <PageScroll onBack={pop} title={t('Fiyat rehberi')} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }}>
+        {g === undefined ? <Loader style={{ marginTop: 20 }} /> : !g ? <Text style={b.fine}>{t('Fiyat rehberi şu an yüklenemedi.')}</Text> : (
           <>
             <Text style={{ color: C.muted }}>{t('Yaklaşık fiyatlar; enflasyon nedeniyle sık değişir. Parantez içinde fiyatın tarihi var.')}</Text>
             <View style={[b.card]}>
@@ -308,7 +306,7 @@ export function PricesScreen() {
           </>
         )}
         <Btn label={`💱 ${t('Döviz çevirici')}`} onPress={() => push({ name: 'fx' })} style={{ marginTop: 18 }} />
-      </ScrollView>
+      </PageScroll>
     </View>
   );
 }
@@ -318,7 +316,7 @@ export function DayWeather({ lat, lng, offset }: { lat: number; lng: number; off
   const { t, num } = useT();
   const [d, setD] = useState<{ c: number; hi: number; lo: number; p: number | null } | null | undefined>(undefined);
   useEffect(() => { let live = true; setD(undefined); getForecast(lat, lng).then((w) => live && setD(w.days[offset] || null)).catch(() => live && setD(null)); return () => { live = false; }; }, [lat, lng, offset]);
-  if (d === undefined) return <ActivityIndicator color={C.accent} style={{ alignSelf: 'flex-start', marginTop: 6 }} />;
+  if (d === undefined) return <Loader style={{ alignSelf: 'flex-start', marginTop: 6 }} />;
   if (!d) return <Text style={b.fine}>{t('Bu gün için hava tahmini henüz yok.')}</Text>;
   const [ic, l] = wmo(d.c);
   return (

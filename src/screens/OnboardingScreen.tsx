@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LANGS, useT } from '../i18n';
 import { INTERESTS, usePrefs } from '../lib/prefs';
 import { useNav, useToast } from '../lib/ui';
-import { Btn, Header } from '../components/common';
+import { Btn, Header, PageScroll } from '../components/common';
 import { C, R } from '../theme';
 
 /* İlgi alanı kutucukları: ilk açılışta ve Profil → İlgi alanlarım ekranında aynı */
@@ -91,12 +91,11 @@ export function InterestsScreen() {
   const [picked, setPicked] = useState<string[]>(interests);
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
-      <Header onBack={pop} title={t('İlgi alanlarım')} />
-      <ScrollView contentContainerStyle={{ padding: 20 }}>
+      <PageScroll onBack={pop} title={t('İlgi alanlarım')} contentContainerStyle={{ padding: 20 }}>
         <Text style={s.lead}>{t('Sana uygun yerleri öne çıkaralım. Birden fazla seçebilirsin.')}</Text>
         <InterestGrid value={picked} onChange={setPicked} />
         <Text style={s.fine}>{t('Seçtiklerin “Senin için” kategorisinde listelenir.')}</Text>
-      </ScrollView>
+      </PageScroll>
       <View style={[s.foot, { paddingBottom: insets.bottom + 14 }]}>
         <Btn label={t('Kaydet')} kind="pri" onPress={() => { setInterests(picked); toast('İlgi alanların kaydedildi'); pop(); }} style={{ flex: 1 }} />
       </View>

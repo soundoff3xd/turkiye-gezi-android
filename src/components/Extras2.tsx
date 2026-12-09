@@ -4,7 +4,7 @@ import { Pressable } from './Tap';
 import * as Speech from 'expo-speech';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../i18n';
-import { Btn, Header, b } from './common';
+import { Btn, Header, b, PageScroll } from './common';
 import { PlaceThumb } from './Extras';
 import { supabase } from '../lib/supabase';
 import { sunTimes, trClock } from '../lib/sun';
@@ -122,8 +122,7 @@ export function RoutesScreen() {
   }
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
-      <Header onBack={pop} title={t('Hazır rotalar')} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }}>
+      <PageScroll onBack={pop} title={t('Hazır rotalar')} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }}>
         <Text style={{ color: C.muted, lineHeight: 20 }}>{t('Gün gün planlanmış rotalar. Beğendiğini tek dokunuşla gezi listene ekle, sonra en kısa sırayla gez.')}</Text>
         {(ROUTES as Route[]).map((r) => {
           const n = r.days.flat().length, isOpen = open === r.id;
@@ -152,7 +151,7 @@ export function RoutesScreen() {
             </View>
           );
         })}
-      </ScrollView>
+      </PageScroll>
     </View>
   );
 }
@@ -170,8 +169,7 @@ export function PhrasesScreen() {
   }
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
-      <Header onBack={pop} title={t('Türkçe cep sözlüğü')} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }}>
+      <PageScroll onBack={pop} title={t('Türkçe cep sözlüğü')} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }}>
         <Text style={{ color: C.muted, lineHeight: 20 }}>{t('Gezerken işine yarayacak temel Türkçe ifadeler. Dokun, telefon Türkçe okusun.')}</Text>
         {(PHRASES as [string, [string, string][]][]).map(([sec, list]) => (
           <View key={sec} style={{ marginTop: 18 }}>
@@ -189,7 +187,7 @@ export function PhrasesScreen() {
             ))}
           </View>
         ))}
-      </ScrollView>
+      </PageScroll>
     </View>
   );
 }

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SpringModal } from './Sheet';
 import { Pressable } from './Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../i18n';
@@ -38,8 +39,8 @@ export default function CorrectionSheet({ placeId, open, onClose }: { placeId: s
   }
   const ok = !!kind && (note.trim().length >= 3 || (kind === 'konum' && useHere && !!pos) || kind === 'kapali');
   return (
-    <Modal visible={open} transparent animationType="fade" onRequestClose={close}>
-      <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: C.scrim }]} onPress={close} accessibilityLabel={t('Kapat')} />
+    <SpringModal visible={open} onRequestClose={close}>
+      <Pressable scale={false} style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel={t('Kapat')} />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, justifyContent: 'flex-end' }} pointerEvents="box-none">
         <View style={[s.sheet, { paddingBottom: insets.bottom + 14 }]}>
           <Text style={s.h}>{t('Bilgi yanlış mı?')}</Text>
@@ -65,7 +66,7 @@ export default function CorrectionSheet({ placeId, open, onClose }: { placeId: s
           <Btn kind="ghost" label={t('Vazgeç')} onPress={close} style={{ marginTop: 2 }} />
         </View>
       </KeyboardAvoidingView>
-    </Modal>
+    </SpringModal>
   );
 }
 const s = StyleSheet.create({

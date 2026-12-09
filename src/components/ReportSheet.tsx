@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, Modal, StyleSheet, Text, View } from 'react-native';
+import { Loader } from './Anim';
+import { SpringModal } from './Sheet';
 import { Pressable } from './Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../i18n';
@@ -32,8 +34,8 @@ export default function ReportSheet({ req, onClose }: { req: ReportReq; onClose:
     catch (e) { toast(trError(e)); } finally { setBusy(false); }
   }
   return (
-    <Modal visible={!!req} transparent animationType="fade" onRequestClose={close}>
-      <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,.35)' }]} onPress={close} accessibilityLabel={t('Kapat')} />
+    <SpringModal visible={!!req} onRequestClose={close}>
+      <Pressable scale={false} style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel={t('Kapat')} />
       <View style={[s.sheet, { paddingBottom: insets.bottom + 16 }]}>
         {!cur ? (
           <>
@@ -48,7 +50,7 @@ export default function ReportSheet({ req, onClose }: { req: ReportReq; onClose:
           <>
             <Text style={s.h}>{t(TITLE[cur])}</Text>
             <Text style={s.note}>{t('Şikâyetler gizli tutulur. Üç farklı kişi şikâyet ederse içerik otomatik gizlenir ve moderatör inceler.')}</Text>
-            {busy ? <ActivityIndicator color={C.accent} style={{ marginVertical: 20 }} /> : REASONS.map(([k, l]) => (
+            {busy ? <Loader style={{ marginVertical: 20 }} /> : REASONS.map(([k, l]) => (
               <Pressable key={k} onPress={() => send(k)} style={({ pressed }) => [s.item, pressed && { backgroundColor: C.line }]} accessibilityRole="button">
                 <Text style={s.itemTxt}>{t(l)}</Text>
               </Pressable>
@@ -59,7 +61,7 @@ export default function ReportSheet({ req, onClose }: { req: ReportReq; onClose:
           <Text style={{ color: C.muted, fontWeight: '700' }}>{t('Vazgeç')}</Text>
         </Pressable>
       </View>
-    </Modal>
+    </SpringModal>
   );
 }
 const s = StyleSheet.create({

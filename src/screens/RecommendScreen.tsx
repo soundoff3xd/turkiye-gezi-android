@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Animated, Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { TabsBar } from '../components/Fx';
 import { CityHero } from '../components/Cinema';
 import { Pressable } from '../components/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,7 +11,7 @@ import { trError } from '../lib/auth';
 import { useNav, useToast } from '../lib/ui';
 import { rankCities, planCity } from '../lib/recommend';
 import { useTrip } from '../lib/trip';
-import { Btn, Chip, Empty, Header, PlaceRow, b } from '../components/common';
+import { Btn, Chip, Empty, Header, PlaceRow, b, PageScroll } from '../components/common';
 import { GROUPS, SUBS, catName, meters } from '../data/catalog';
 import { MARKER_IMAGES } from '../data/markers';
 import { Dishes } from '../components/Extras';
@@ -37,8 +38,7 @@ export default function RecommendScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
-      <Header onBack={pop} title={t('Nereye gitmeliyim?')} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }}>
+      <PageScroll onBack={pop} title={t('Nereye gitmeliyim?')} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }}>
         <Text style={[b.h2, { fontSize: 20 }]}>{t('Ne gezmek istiyorsun?')}</Text>
         <Text style={{ color: C.muted, marginTop: 4 }}>{t('Birden fazla seçebilirsin. Seçtiğin türde en çok ve en iyi yere sahip şehirleri sıralarız.')}</Text>
         {GROUPS.map(([g, gl]) => (
@@ -86,7 +86,7 @@ export default function RecommendScreen() {
                 </Text>
               </Pressable>
             ))}
-      </ScrollView>
+      </PageScroll>
     </View>
   );
 }
@@ -128,13 +128,7 @@ export function CityScreen({ il, subs }: { il: string; subs: string[] }) {
           {[0, 1, 2, 3, 4, 5, 6].map((o) => <Chip key={o} label={dateLabel(o, lang, t)} on={startDay === o} onPress={() => setStartDay(startDay === o ? null : o)} />)}
         </ScrollView>
         {plan.days.length > 1 && (
-          <View style={{ flexDirection: 'row', marginTop: 12, borderBottomWidth: 1, borderBottomColor: C.line }} accessibilityRole="tablist">
-            {plan.days.map((_, i) => (
-              <Pressable key={i} onPress={() => setDay(i)} style={{ paddingVertical: 9, paddingHorizontal: 14, borderBottomWidth: 3, borderBottomColor: day === i ? C.accent : 'transparent', marginBottom: -1 }} accessibilityRole="tab" accessibilityState={{ selected: day === i }}>
-                <Text style={{ fontWeight: '800', color: day === i ? C.ink : C.muted }}>{t('{1}. gün', num(i + 1))}</Text>
-              </Pressable>
-            ))}
-          </View>
+          <TabsBar items={plan.days.map((_, i) => [String(i), t('{1}. gün', num(i + 1))] as [string, string])} value={String(day)} onChange={(k) => setDay(+k)} style={{ marginTop: 12 }} />
         )}
         {startDay !== null && cur[0] && (startDay + day <= 6
           ? <View><Text style={[b.boxH, { marginTop: 10 }]}>{`${dateLabel(startDay + day, lang, t)} · ${t('Hava tahmini')}`}</Text><DayWeather lat={cur[0].lat} lng={cur[0].lng} offset={startDay + day} /></View>
