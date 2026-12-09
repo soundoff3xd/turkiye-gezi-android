@@ -356,7 +356,7 @@ export function AddStop({ open, onClose, onPick, skip }: { open: boolean; onClos
 
 const s = StyleSheet.create({
   stopRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: C.line },
-  num: { width: 24, height: 24, borderRadius: 12, backgroundColor: C.accent, color: '#FFFFFF', textAlign: 'center', fontWeight: '800', fontSize: 12, lineHeight: 24, overflow: 'hidden' },
+  num: { width: 24, height: 24, borderRadius: 12, backgroundColor: C.accent, color: C.onAccent, textAlign: 'center', fontWeight: '800', fontSize: 12, lineHeight: 24, overflow: 'hidden' },
   stay: { alignSelf: 'flex-start', marginTop: 4, paddingVertical: 2 },
   mini: { width: 32, height: 32, borderRadius: 16, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' },
   miniT: { color: C.ink, fontWeight: '900', fontSize: 15 },

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { Pressable } from '../components/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,6 +9,7 @@ import { Header } from '../components/common';
 import { C, R, isDark } from '../theme';
 import { useSfxOn } from '../lib/sfx';
 import { useHapOn } from '../lib/feel';
+import { appReduceMotion, setAppReduceMotion, systemReduceMotion } from '../components/Tap';
 
 /* Ayarlar: bildirimler, dil, temalar, gizlilik ve yardım (hesap menüsünden taşındı) */
 export default function SettingsScreen() {
@@ -18,6 +19,8 @@ export default function SettingsScreen() {
   const unread = useUnread();
   const [sfxOn, setSfx] = useSfxOn();
   const [hapOn, setHap] = useHapOn();
+  const [calm, setCalmS] = useState(appReduceMotion());
+  const setCalm = (v: boolean) => { setCalmS(v); setAppReduceMotion(v); };
   const rows: [string, string, () => void, string?, boolean?][] = [
     ['🔔', 'Bildirimler', () => push({ name: 'inbox' }), unread ? String(unread) : undefined, true],
     ['🌐', 'Dil', () => push({ name: 'lang' }), LANGS[lang]],
@@ -56,6 +59,14 @@ export default function SettingsScreen() {
             </View>
             <Switch value={hapOn} onValueChange={setHap} trackColor={{ true: C.accent, false: C.chipLine }} thumbColor="#FFFFFF" />
           </Pressable>
+          <Pressable onPress={() => setCalm(!calm)} style={[s.row, s.line]} accessibilityRole="switch" accessibilityState={{ checked: calm || systemReduceMotion() }}>
+            <Text style={s.icon}>🌙</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={s.label}>{t('Animasyonları azalt')}</Text>
+              <Text style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>{systemReduceMotion() ? t('Telefonunun ayarı açık; hareketler zaten azaltıldı.') : t('Kayan ve zıplayan hareketler yerine yumuşak solmalar')}</Text>
+            </View>
+            <Switch value={calm || systemReduceMotion()} disabled={systemReduceMotion()} onValueChange={setCalm} trackColor={{ true: C.accent, false: C.chipLine }} thumbColor="#FFFFFF" />
+          </Pressable>
         </View>
       </ScrollView>
     </View>
@@ -69,6 +80,6 @@ const s = StyleSheet.create({
   icon: { width: 24, textAlign: 'center', fontSize: 18 },
   label: { flex: 1, fontSize: 16, fontWeight: '700', color: C.ink },
   note: { fontSize: 14, color: C.muted, maxWidth: 130 },
-  badge: { backgroundColor: C.accent, color: '#FFFFFF', fontWeight: '800', borderRadius: 10, overflow: 'hidden', paddingHorizontal: 7, paddingVertical: 1 },
+  badge: { backgroundColor: C.accent, color: C.onAccent, fontWeight: '800', borderRadius: 10, overflow: 'hidden', paddingHorizontal: 7, paddingVertical: 1 },
   chev: { fontSize: 22, color: C.muted, marginLeft: 2 },
 });

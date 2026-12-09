@@ -39,6 +39,8 @@ export const lum = (h: string) => { const [r, g, b] = hex(h).map((v) => { const 
 export const mix = (a: string, b: string, t: number) => { const x = hex(a), y = hex(b); return toHex(x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t); };
 const rgba = (h: string, a: number) => { const [r, g, b] = hex(h); return `rgba(${r},${g},${b},${a})`; };
 export const isHex = (s: string) => /^#?[0-9a-fA-F]{6}$/.test(s.trim());
+/* iki renk arasındaki okunurluk oranı (WCAG): 1–21 */
+export const contrast = (a: string, b: string) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 /* vurgu rengi üstüne beyaz yazı okunabilsin: çok açıksa koyulaştır */
 export function safeAccent(h: string, dark: boolean) {
   let c = h.startsWith('#') ? h : '#' + h;
@@ -77,6 +79,11 @@ export function buildPalette(cfg: ThemeCfg, systemDark: boolean) {
     if (!dark && lum(mid) < 0.55) Object.assign(P, { ink: '#0B1B22', muted: '#2E4148' });
   }
   if (dark && custom) P.solid = mix(P.bg, P.accent, 0.3);
+  // okunurluk (WCAG): vurgu rengi üstündeki yazı beyaz mı koyu mu olmalı; soluk yazılar zemine karşı en az 4,5:1
+  const ref = isHex(P.bg) ? P.bg : (grad ? mix(grad[0], grad[1], 0.5) : P.bg);
+  // (düğme yazıları kalın; kalın yazıda 3:1 yeterli) — açık vurgu renklerinde (Gece mavisi, Orman…) beyaz yerine koyu yazı
+  P.onAccent = contrast('#FFFFFF', P.accent) >= 3 || contrast('#FFFFFF', P.accent) >= contrast('#0B0F14', P.accent) ? '#FFFFFF' : '#0B0F14';
+  if (isHex(P.muted) && isHex(ref)) for (let i = 0; i < 10 && contrast(P.muted, ref) < 4.5; i++) P.muted = mix(P.muted, P.ink, 0.15);
   // alt sekme çubuğu: degrade temalarda degradenin alt rengine uyar (gri kalmasın)
   P.bar = grad ? (dark ? rgba(mix(grad[1], '#000000', 0.45), 0.94) : rgba(mix(grad[1], '#FFFFFF', 0.55), 0.95)) : P.surface;
   return { palette: P, dark };

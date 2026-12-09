@@ -30,12 +30,12 @@ export function Avatar({ name, url, size = 40 }: { name: string; url?: string | 
 type BtnProps = { label: string; onPress: () => void; kind?: 'pri' | 'out' | 'on' | 'ghost'; disabled?: boolean; busy?: boolean; style?: StyleProp<ViewStyle>; small?: boolean };
 export function Btn({ label, onPress, kind = 'out', disabled, busy, style, small }: BtnProps) {
   const bg = kind === 'pri' ? C.accent : kind === 'on' ? C.solid : kind === 'ghost' ? 'transparent' : C.surface;
-  const fg = kind === 'pri' || kind === 'on' ? '#FFFFFF' : C.ink;
+  const fg = kind === 'pri' ? C.onAccent : kind === 'on' ? '#FFFFFF' : C.ink;
   // basınca köşeler yaylanarak değişir (zemin ayrı katmanda; dokunma alanı ve yerleşim aynı kalır)
   const m = useMorph(small ? 38 : 46);
   return (
     <Pressable onPress={onPress} disabled={disabled || busy} accessibilityRole="button" accessibilityState={{ disabled: !!(disabled || busy), selected: kind === 'on' }}
-      onPressIn={m.onPressIn} onPressOut={m.onPressOut}
+      hitSlop={small ? { top: 5, bottom: 5, left: 2, right: 2 } : 2} onPressIn={m.onPressIn} onPressOut={m.onPressOut}
       style={[b.btn, small && b.small, disabled && { opacity: 0.45 }, style]}>
       <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: bg, borderRadius: m.radius }, kind === 'out' && b.out]} />
       {busy ? <ActivityIndicator color={fg} /> : <Text style={[b.txt, small && { fontSize: 14 }, { color: fg }]} numberOfLines={1}>{label}</Text>}
@@ -45,7 +45,7 @@ export function Btn({ label, onPress, kind = 'out', disabled, busy, style, small
 
 export function Chip({ label, on, onPress, count }: { label: string; on?: boolean; onPress: () => void; count?: number }) {
   return (
-    <Pressable onPress={onPress} style={[b.chip, on && b.chipOn]} accessibilityRole="button" accessibilityState={{ selected: !!on }}>
+    <Pressable onPress={onPress} hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }} style={[b.chip, on && b.chipOn]} accessibilityRole="button" accessibilityState={{ selected: !!on }}>
       <Text style={[b.chipTxt, on && { color: '#FFFFFF' }]}>{label}{count != null ? `  ${count}` : ''}</Text>
     </Pressable>
   );

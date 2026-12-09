@@ -239,7 +239,7 @@ export default function NavScreen({ stops: initStops, mode, avoid = [] }: { stop
             <>
               <Text style={s.brkT}>{`☕ ${t('2 saattir yoldasın. Kısa bir mola iyi gelir.')}`}</Text>
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
-                <Pressable onPress={findBreak} style={[s.brkBtn, { backgroundColor: C.accent }]}><Text style={{ color: '#FFFFFF', fontWeight: '800' }}>{t('Mola yeri bul')}</Text></Pressable>
+                <Pressable onPress={findBreak} style={[s.brkBtn, { backgroundColor: C.accent }]}><Text style={{ color: C.onAccent, fontWeight: '800' }}>{t('Mola yeri bul')}</Text></Pressable>
                 <Pressable onPress={() => { setBrk(null); driveStart.current = Date.now(); breakAsked.current = false; }} style={s.brkBtn}><Text style={{ color: C.ink, fontWeight: '800' }}>{t('Sonra')}</Text></Pressable>
               </View>
             </>

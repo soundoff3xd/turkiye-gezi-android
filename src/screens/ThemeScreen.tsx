@@ -10,6 +10,7 @@ import { supabase } from '../lib/supabase';
 import { track } from '../lib/telemetry';
 import { Btn, Header, b } from '../components/common';
 import { readThemeCfg, saveThemeCfg } from '../Boot';
+import { SOUND_KINDS, useSfxOn, useSoundKind } from '../lib/sfx';
 import { FONT_NAMES, loadPreviewFonts } from '../lib/fonts';
 import { C, PRESETS, R, SWATCHES, TINTS, buildPalette, isHex, lum, safeAccent, type FontKey, type ThemeCfg } from '../theme';
 
@@ -35,6 +36,8 @@ export default function ThemeScreen() {
   const [cfg, setCfg] = useState<ThemeCfg | null>(null);
   const [start, setStart] = useState('');
   const [hexIn, setHexIn] = useState('');
+  const [snd, setSnd] = useSoundKind();
+  const [sfxOn] = useSfxOn();
   useEffect(() => { readThemeCfg().then((c) => { setCfg(c); setStart(JSON.stringify(c)); setHexIn(c.accent || ''); }); loadPreviewFonts(); }, []);
   const sysDark = Appearance.getColorScheme() === 'dark';
   const prev = useMemo(() => (cfg ? buildPalette(cfg, sysDark).palette : null), [cfg, sysDark]);
@@ -141,6 +144,22 @@ export default function ThemeScreen() {
         <Text style={[b.h2, { fontSize: 18, marginTop: 24 }]}>{t('Yazı boyutu')}</Text>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 10, flexWrap: 'wrap' }}>
           {SIZES.map(([v, l]) => <Btn key={v} small label={t(l)} kind={sz === v ? 'on' : 'out'} onPress={() => set({ size: v })} style={{ flexGrow: 1 }} />)}
+        </View>
+
+        {/* arayüz sesi: üç yumuşak ses; dokununca hemen çalar, kaydetmeden geçerli olur */}
+        <Text style={[b.h2, { fontSize: 18, marginTop: 24 }]}>{t('Arayüz sesi')}</Text>
+        <Text style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>{sfxOn ? t('Kart değişince çalan ses. Dokunarak dinle.') : t('Arayüz sesleri Ayarlar\'da kapalı.')}</Text>
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
+          {SOUND_KINDS.map(([k, ic, l]) => {
+            const on = snd === k;
+            return (
+              <Pressable key={k} onPress={() => setSnd(k)} accessibilityRole="radio" accessibilityState={{ checked: on }}
+                style={{ flex: 1, minHeight: 72, alignItems: 'center', justifyContent: 'center', gap: 4, borderRadius: R.md, borderWidth: 2, borderColor: on ? C.accent : C.line, backgroundColor: on ? C.soft : C.surface }}>
+                <Text style={{ fontSize: 22 }}>{ic}</Text>
+                <Text style={{ color: C.ink, fontWeight: '700', fontSize: 13.5 }} numberOfLines={1}>{t(l)}</Text>
+              </Pressable>
+            );
+          })}
         </View>
 
         <Btn kind="pri" label={t('Kaydet')} disabled={!changed} onPress={save} style={{ marginTop: 24 }} />

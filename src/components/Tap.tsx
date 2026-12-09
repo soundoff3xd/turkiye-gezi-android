@@ -1,5 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Pressable as RNPressable, StyleSheet } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 /* Dokunmatik düğme (uygulamadaki bütün Pressable'lar bunu kullanır):
    - parmak değdiği an yay fiziğiyle hafifçe küçülür, bırakınca yaylanarak geri gelir (Apple "akışkan arayüz" ilkesi)
@@ -17,10 +18,16 @@ export function takeOrigin(): Origin | null {
   return o && Date.now() - o.t < 700 ? o : null;
 }
 
-let reduce = false;
-AccessibilityInfo.isReduceMotionEnabled?.().then((v) => { reduce = !!v; }).catch(() => {});
-AccessibilityInfo.addEventListener?.('reduceMotionChanged', (v: boolean) => { reduce = !!v; });
-export const reduceMotion = () => reduce;
+/* "Animasyonları azalt": telefonun ayarı açıksa ya da uygulamadaki anahtar açıksa kayan, zıplayan, süzülen
+   hareketler yerine yalnızca kısa solmalar kullanılır (Ayarlar → Animasyonları azalt). */
+let sysReduce = false, appReduce = false;
+AccessibilityInfo.isReduceMotionEnabled?.().then((v: boolean) => { sysReduce = !!v; }).catch(() => {});
+AccessibilityInfo.addEventListener?.('reduceMotionChanged', (v: boolean) => { sysReduce = !!v; });
+AsyncStorage.getItem('gezi-reduce').then((v) => { appReduce = v === '1'; }).catch(() => {});
+export const reduceMotion = () => sysReduce || appReduce;
+export const appReduceMotion = () => appReduce;
+export const systemReduceMotion = () => sysReduce;
+export function setAppReduceMotion(v: boolean) { appReduce = v; AsyncStorage.setItem('gezi-reduce', v ? '1' : '0').catch(() => {}); }
 
 const AnimatedPressable = Animated.createAnimatedComponent(RNPressable);
 
@@ -34,7 +41,7 @@ export const Pressable = React.forwardRef((props: any, ref: any) => {
   const resolved = typeof style === 'function' ? style({ pressed, hovered: false }) : style;
   const flat = StyleSheet.flatten(resolved) || {};
   const shrink = Math.max(0.955, 1 - 9 / Math.max(40, size.current || 120));
-  const anim = scaleOn && !disabled && !reduce;
+  const anim = scaleOn && !disabled && !reduceMotion();
   return (
     <AnimatedPressable ref={setRef} unstable_pressDelay={90} disabled={disabled} {...rest}
       onLayout={(e: any) => { size.current = Math.max(e.nativeEvent.layout.width, e.nativeEvent.layout.height); onLayout?.(e); }}

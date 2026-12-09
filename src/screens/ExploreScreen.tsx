@@ -134,8 +134,8 @@ export default function ExploreScreen() {
       </View>
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
         <GlowPressable onPress={() => push({ name: 'suggest' })} style={{ flex: 1, minHeight: 92, backgroundColor: C.accent, borderRadius: R.md, padding: 12 }} accessibilityRole="button">
-          <Text style={{ color: '#FFFFFF', fontWeight: '800' }}>{`＋ ${t('Yer öner')}`}</Text>
-          <Text style={{ color: '#FBE3DD', fontSize: 12.5, marginTop: 2 }}>{t('Uygulamada olmayan bir yeri ekle')}</Text>
+          <Text style={{ color: C.onAccent, fontWeight: '800' }}>{`＋ ${t('Yer öner')}`}</Text>
+          <Text style={{ color: C.onAccent, opacity: 0.85, fontSize: 12.5, marginTop: 2 }}>{t('Uygulamada olmayan bir yeri ekle')}</Text>
         </GlowPressable>
         <GlowPressable onPress={() => push({ name: 'pending' })} style={{ flex: 1, minHeight: 92, backgroundColor: C.surface, borderRadius: R.md, padding: 12, borderWidth: 1, borderColor: C.line }} accessibilityRole="button">
           <Text style={{ color: C.ink, fontWeight: '800' }}>{t('Onay bekleyenler ({1})', num(waiting))}</Text>

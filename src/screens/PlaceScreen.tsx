@@ -153,9 +153,10 @@ export default function PlaceScreen({ id, initialTab = 'ov' }: { id: string; ini
       {/* başparmak bölgesi: ana eylemler ekranın altında sabit; en önemlisi (Yol tarifi) büyük ve belirgin */}
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingTop: 10, paddingBottom: insets.bottom + 10,
         backgroundColor: C.bar, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.chipLine }}>
-        <Btn label={v ? `✓ ${t('Gittim')}` : t('Gittim mi?')} kind={v ? 'on' : 'out'} onPress={() => onToggle('visits')} style={{ flex: 1 }} />
-        <Btn label={f ? '♥' : '♡'} kind={f ? 'on' : 'out'} onPress={() => onToggle('favorites')} style={{ width: 54, paddingHorizontal: 0 }} />
-        <Btn label={`🧭 ${t('Yol tarifi')}`} kind="pri" onPress={() => push({ name: 'route', id: p.id })} style={{ flex: 1.5 }} />
+        <Btn label={v ? `✓ ${t('Gittim')}` : t('Gittim mi?')} kind={v ? 'on' : 'out'} onPress={() => onToggle('visits')} style={{ flex: 1, paddingHorizontal: 6 }} />
+        {/* yazılar kalır: yalnız simge kullanılabilirliği düşürüyor (Google araştırması) */}
+        <Btn label={f ? `♥ ${t('Favoride')}` : `♡ ${t('Favori')}`} kind={f ? 'on' : 'out'} onPress={() => onToggle('favorites')} style={{ flex: 1, paddingHorizontal: 6 }} />
+        <Btn label={`🧭 ${t('Yol tarifi')}`} kind="pri" onPress={() => push({ name: 'route', id: p.id })} style={{ flex: 1.3, paddingHorizontal: 6 }} />
       </View>
       <CorrectionSheet placeId={p.id} open={fix} onClose={() => setFix(false)} />
     </View>

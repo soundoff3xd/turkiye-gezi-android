@@ -55,7 +55,7 @@ export default function TripScreen({ shared }: { shared?: string[] }) {
             <View style={{ marginTop: 10 }}>
               {items.map((p, i) => (
                 <View key={p.id} style={[b.card, { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, padding: 10 }]}>
-                  <Text style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: C.accent, color: '#FFFFFF', textAlign: 'center', lineHeight: 28, fontWeight: '800' }}>{i + 1}</Text>
+                  <Text style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: C.accent, color: C.onAccent, textAlign: 'center', lineHeight: 28, fontWeight: '800' }}>{i + 1}</Text>
                   <Pressable style={{ flex: 1 }} onPress={() => push({ name: 'place', id: p.id })} accessibilityRole="button">
                     <Text style={{ fontWeight: '800', color: C.ink, fontSize: 15.5 }} numberOfLines={1}>{p.n}</Text>
                     <Text style={{ color: C.muted, fontSize: 13 }} numberOfLines={1}>{`${p.il} · ${t(catName(p.c))}`}{i > 0 ? ` · ${fmtDist(meters(items[i - 1].lat, items[i - 1].lng, p.lat, p.lng), num)}` : ''}</Text>

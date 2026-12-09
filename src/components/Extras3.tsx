@@ -368,7 +368,7 @@ export function PlanScreen() {
                   <Text style={{ color: C.ink, fontWeight: '800', fontSize: 15.5 }}>{t(l)}</Text>
                   <Text style={{ color: C.muted, fontSize: 13 }}>{t(sub)}</Text>
                 </View>
-                {!!badge && <View style={{ backgroundColor: C.accent, borderRadius: R.pill, paddingHorizontal: 8, paddingVertical: 2 }}><Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 12 }}>{badge}</Text></View>}
+                {!!badge && <View style={{ backgroundColor: C.accent, borderRadius: R.pill, paddingHorizontal: 8, paddingVertical: 2 }}><Text style={{ color: C.onAccent, fontWeight: '800', fontSize: 12 }}>{badge}</Text></View>}
                 <Text style={{ color: C.muted, fontSize: 18 }}>›</Text>
               </Pressable>
             ))}

@@ -91,6 +91,6 @@ const s = StyleSheet.create({
   note: { fontSize: 13, color: C.muted, maxWidth: 100 },
   dot: { position: 'absolute', top: -2, right: -2, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: C.accent, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, borderWidth: 2, borderColor: C.surface },
   dotTxt: { color: '#FFFFFF', fontSize: 10.5, fontWeight: '900' },
-  badge: { backgroundColor: C.accent, color: '#FFFFFF', fontWeight: '800', borderRadius: 10, overflow: 'hidden', paddingHorizontal: 7, paddingVertical: 1 },
+  badge: { backgroundColor: C.accent, color: C.onAccent, fontWeight: '800', borderRadius: 10, overflow: 'hidden', paddingHorizontal: 7, paddingVertical: 1 },
   sep: { height: 1, backgroundColor: C.line, marginVertical: 4 },
 });
