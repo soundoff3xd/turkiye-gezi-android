@@ -1,11 +1,14 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { Pressable } from '../components/Tap';
+import { ActivityIndicator, Animated, Easing, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable, reduceMotion } from '../components/Tap';
+import { Pop, PulseRing } from '../components/Fx';
+import { Atom } from '../components/Anim';
+import { feel } from '../lib/feel';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
 import * as Speech from 'expo-speech';
 import { useKeepAwake } from 'expo-keep-awake';
-import { Camera, GeoJSONSource, Layer, Map, type CameraRef } from '@maplibre/maplibre-react-native';
+import { Camera, GeoJSONSource, Layer, Map, Marker, type CameraRef } from '@maplibre/maplibre-react-native';
 import { useT } from '../i18n';
 import { fmtDist } from '../lib/location';
 import { useNav } from '../lib/ui';
@@ -198,43 +201,52 @@ export default function NavScreen({ stops: initStops, mode, avoid = [] }: { stop
           <Layer type="line" id="nav-line" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': '#2F80ED', 'line-width': 7 }} />
         </GeoJSONSource>
         <GeoJSONSource id="nav-dots" data={dots}>
-          <Layer type="circle" id="nav-halo" filter={['==', ['get', 'k'], 'me']} paint={{ 'circle-radius': 22, 'circle-color': '#1F6FEB', 'circle-opacity': 0.18 }} />
-          <Layer type="circle" id="nav-dot" paint={{ 'circle-radius': ['match', ['get', 'k'], 'me', 10, 11], 'circle-stroke-width': 3, 'circle-stroke-color': '#FFFFFF', 'circle-color': ['match', ['get', 'k'], 'me', '#1F6FEB', C.accent] }} />
+          <Layer type="circle" id="nav-dot" filter={['!=', ['get', 'k'], 'me']} paint={{ 'circle-radius': ['match', ['get', 'k'], 'me', 10, 11], 'circle-stroke-width': 3, 'circle-stroke-color': '#FFFFFF', 'circle-color': ['match', ['get', 'k'], 'me', '#1F6FEB', C.accent] }} />
           <Layer type="symbol" id="nav-num" layout={{ 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-allow-overlap': true }} paint={{ 'text-color': '#FFFFFF' }} />
         </GeoJSONSource>
+        {/* konumun: yola oturtulmuş, gidiş yönünü gösteren ok ve nabız halkası */}
+        {me && <Marker id="nav-me" lngLat={sn && sn.off < 40 ? [sn.lng, sn.lat] : [me.lng, me.lat]} anchor="center">
+          <View style={{ alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ position: 'absolute' }}><PulseRing color="#1F6FEB" size={26} period={2200} /></View>
+            <Puck deg={follow ? 0 : (track && sn ? aheadBearing(track, sn) : 0)} />
+          </View>
+        </Marker>}
       </Map>
       </View>
 
       {/* üst: sıradaki manevra */}
       <View style={[s.banner, { top: insets.top + 8 }]} accessibilityLiveRegion="polite">
         {status === 'loading' ? (
-          <View style={s.row}><ActivityIndicator color="#FFFFFF" /><Text style={s.bannerTxt}>{t('Rota hesaplanıyor…')}</Text></View>
+          <View style={s.row}><Atom size={40} color="#FFFFFF" /><Text style={s.bannerTxt}>{t('Rota hesaplanıyor…')}</Text></View>
         ) : status === 'error' ? (
           <Text style={s.bannerTxt}>{err}</Text>
         ) : status === 'arrived' ? (
-          <View style={s.row}><Text style={s.arrow}>⚑</Text><Text style={[s.bannerTxt, { fontSize: 20 }]}>{t('Hedefe ulaştın: {1}', stops[stops.length - 1]?.n || '')}</Text></View>
+          <Pop origin="t"><View style={s.row}><Text style={s.arrow}>⚑</Text><Text style={[s.bannerTxt, { fontSize: 20 }]}>{t('Hedefe ulaştın: {1}', stops[stops.length - 1]?.n || '')}</Text></View></Pop>
         ) : (
-          <>
+          <StepSwap k={`${k}-${status}`}>
             <View style={s.row}>
-              <Text style={s.arrow}>{ARROW[(next || st)?.y ?? 6] || '↑'}</Text>
+              <TurnArrow k={k} ch={ARROW[(next || st)?.y ?? 6] || '↑'} near={!!next && toTurn < tune.pre} />
               <View style={{ flex: 1 }}>
                 <Text style={s.dist}>{next ? fmtDist(toTurn, (n, d) => num(n, d)) : fmtDist(remD, (n, d) => num(n, d))}</Text>
                 <Text style={s.bannerTxt} numberOfLines={3}>{status === 'reroute' ? t('Rota yeniden hesaplanıyor…') : (next || st)?.i}</Text>
               </View>
             </View>
             {!!after && status === 'nav' && <Text style={s.then} numberOfLines={1}>{`${t('Sonra')}: ${ARROW[after.y] || ''} ${after.i}`}</Text>}
-          </>
+          </StepSwap>
         )}
       </View>
 
       {!follow && status !== 'arrived' && (
-        <Pressable onPress={() => setFollow(true)} style={[s.recenter, { bottom: 150 + insets.bottom }]} accessibilityRole="button">
-          <Text style={{ color: '#1F6FEB', fontWeight: '800' }}>{`◎ ${t('Ortala')}`}</Text>
-        </Pressable>
+        <Pop origin="b" from={0.7} style={[s.recenterWrap, { bottom: 156 + insets.bottom }]}>
+          <Pressable onPress={() => { feel.tap(); setFollow(true); }} style={s.recenter} accessibilityRole="button">
+            <Text style={{ color: '#1F6FEB', fontWeight: '800' }}>{`◎ ${t('Ortala')}`}</Text>
+          </Pressable>
+        </Pop>
       )}
+      {status === 'arrived' && <Confetti />}
 
       {brk && status !== 'arrived' && (
-        <View style={[s.brk, { bottom: 140 + insets.bottom }]}>
+        <Pop origin="b" style={[s.brk, { bottom: 146 + insets.bottom }]}>
           {brk === 'ask' ? (
             <>
               <Text style={s.brkT}>{`☕ ${t('2 saattir yoldasın. Kısa bir mola iyi gelir.')}`}</Text>
@@ -259,11 +271,12 @@ export default function NavScreen({ stops: initStops, mode, avoid = [] }: { stop
               ))}
             </>
           )}
-        </View>
+        </Pop>
       )}
 
       {/* alt: kalan süre, mesafe, varış saati */}
       <View style={[s.panel, { paddingBottom: insets.bottom + 14 }]}>
+        <Progress v={status === 'arrived' ? 1 : track && sn ? sn.along / Math.max(1, track.total) : 0} />
         <View style={{ flex: 1 }}>
           {status === 'arrived' ? <Text style={s.big}>{t('Keyifli geziler!')}</Text> : (
             <>
@@ -291,15 +304,81 @@ export default function NavScreen({ stops: initStops, mode, avoid = [] }: { stop
   );
 }
 
+/* yön kartı: yeni adıma geçince eski yazı yukarı kayıp kaybolur, yenisi alttan yaylanarak gelir */
+function StepSwap({ k, children }: { k: string; children: React.ReactNode }) {
+  const a = useRef(new Animated.Value(1)).current;
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current || reduceMotion()) { first.current = false; return; }
+    a.setValue(0); Animated.spring(a, { toValue: 1, stiffness: 300, damping: 24, mass: 1, useNativeDriver: true }).start();
+    feel.focus();
+  }, [k, a]);
+  return <Animated.View style={{ opacity: a.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, 1, 1] }), transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [22, 0] }) }] }}>{children}</Animated.View>;
+}
+/* dönüş oku: yeni adımda yaylanarak büyür, dönüşe yaklaşınca hafifçe nabız atar */
+function TurnArrow({ k, ch, near }: { k: number; ch: string; near: boolean }) {
+  const s1 = useRef(new Animated.Value(1)).current, p = useRef(new Animated.Value(0)).current;
+  useEffect(() => { if (reduceMotion()) return; s1.setValue(0.5); Animated.spring(s1, { toValue: 1, stiffness: 320, damping: 11, mass: 1, useNativeDriver: true }).start(); }, [k, s1]);
+  useEffect(() => {
+    if (!near || reduceMotion()) { p.setValue(0); return; }
+    const l = Animated.loop(Animated.sequence([Animated.timing(p, { toValue: 1, duration: 520, useNativeDriver: true }), Animated.timing(p, { toValue: 0, duration: 520, useNativeDriver: true })]));
+    l.start(); return () => l.stop();
+  }, [near, p]);
+  return <Animated.Text style={[s.arrow, { transform: [{ scale: Animated.multiply(s1, p.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] })) }] }]}>{ch}</Animated.Text>;
+}
+/* konum oku */
+function Puck({ deg }: { deg: number }) {
+  return (
+    <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: '#1F6FEB', borderWidth: 3, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', transform: [{ rotate: `${Math.round(deg)}deg` }],
+      shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 6, elevation: 6 }}>
+      <Text style={{ color: '#FFFFFF', fontSize: 13, marginTop: -2, fontWeight: '900' }}>▲</Text>
+    </View>
+  );
+}
+/* yolun ne kadarı gidildi: alt panelin üstünde yaylanarak dolan ince çizgi */
+function Progress({ v }: { v: number }) {
+  const [w, setW] = useState(0);
+  const a = useRef(new Animated.Value(0)).current;
+  useEffect(() => { Animated.spring(a, { toValue: Math.max(0, Math.min(1, v)), stiffness: 90, damping: 20, mass: 1, useNativeDriver: true }).start(); }, [v, a]);
+  return (
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ position: 'absolute', left: 18, right: 18, top: 7, height: 4, borderRadius: 2, backgroundColor: C.line, overflow: 'hidden' }}>
+      <Animated.View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: w, borderRadius: 2, backgroundColor: C.ok, transform: [{ translateX: a.interpolate({ inputRange: [0, 1], outputRange: [-w, 0] }) }] }} />
+    </View>
+  );
+}
+/* varış kutlaması: renkli kâğıtlar saçılır */
+function Confetti() {
+  const { width, height } = useWindowDimensions();
+  const ps = useMemo(() => Array.from({ length: 26 }, (_, i) => ({ a: new Animated.Value(0), x: (Math.random() - 0.5) * width * 1.1, y: -height * (0.25 + Math.random() * 0.35), r: Math.random() * 720 - 360,
+    c: ['#E0453A', '#F7C873', '#2F80ED', '#6EE7A0', '#FFFFFF', '#C084FC'][i % 6], d: 1300 + Math.random() * 700 })), [width, height]);
+  useEffect(() => {
+    feel.badge();
+    if (reduceMotion()) return;
+    Animated.parallel(ps.map((p) => Animated.timing(p.a, { toValue: 1, duration: p.d, easing: Easing.out(Easing.quad), useNativeDriver: true }))).start();
+  }, []); // eslint-disable-line
+  return (
+    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
+      {ps.map((p, i) => (
+        <Animated.View key={i} style={{ position: 'absolute', top: height * 0.62, width: 9, height: 14, borderRadius: 2, backgroundColor: p.c,
+          opacity: p.a.interpolate({ inputRange: [0, 0.1, 0.8, 1], outputRange: [0, 1, 1, 0] }),
+          transform: [{ translateX: p.a.interpolate({ inputRange: [0, 1], outputRange: [0, p.x] }) },
+            { translateY: p.a.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0, p.y, p.y * 0.4 + height * 0.25] }) },
+            { rotate: p.a.interpolate({ inputRange: [0, 1], outputRange: ['0deg', `${p.r}deg`] }) }] }} />
+      ))}
+    </View>
+  );
+}
+
 const s = StyleSheet.create({
+  recenterWrap: { position: 'absolute', alignSelf: 'center' },
   banner: { position: 'absolute', left: 10, right: 10, backgroundColor: '#14532D', borderRadius: R.lg, padding: 14, ...shadow, elevation: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   arrow: { color: '#FFFFFF', fontSize: 44, fontWeight: '900', width: 50, textAlign: 'center' },
   dist: { color: '#FFFFFF', fontSize: 26, fontWeight: '900' },
   bannerTxt: { color: '#E8F5EC', fontSize: 16.5, fontWeight: '700', lineHeight: 22, flexShrink: 1 },
   then: { color: '#BFE3CB', fontSize: 14, fontWeight: '600', marginTop: 8, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,.2)', paddingTop: 8 },
-  recenter: { position: 'absolute', alignSelf: 'center', backgroundColor: '#FFFFFF', borderRadius: R.pill, paddingHorizontal: 18, paddingVertical: 11, ...shadow },
-  panel: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: C.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingTop: 16, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 10, ...shadow, elevation: 12 },
+  recenter: { backgroundColor: '#FFFFFF', borderRadius: R.pill, paddingHorizontal: 18, paddingVertical: 11, ...shadow },
+  panel: { position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: C.surface, borderTopLeftRadius: 22, borderTopRightRadius: 22, paddingTop: 22, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 10, ...shadow, elevation: 12 },
   big: { fontSize: 24, fontWeight: '900', color: C.ok },
   small: { fontSize: 14.5, color: C.muted, marginTop: 2 },
   icon: { width: 46, height: 46, borderRadius: 23, backgroundColor: C.bg, alignItems: 'center', justifyContent: 'center' },
