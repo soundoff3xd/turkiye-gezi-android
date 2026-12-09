@@ -1,6 +1,54 @@
-import React from 'react';
-import { Pressable as RNPressable } from 'react-native';
+import React, { useCallback, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, Pressable as RNPressable, StyleSheet } from 'react-native';
 
-/* Kaydırılan listelerdeki dokunmatik düğmeler: parmak hareket etmeye başlarsa basma sayılmasın diye
-   basma tepkisi çok kısa bir gecikmeyle başlar; böylece kaydırma, düğmeye "basılı kalma"ya dönüşmez. */
-export const Pressable = React.forwardRef((props: any, ref: any) => <RNPressable ref={ref} unstable_pressDelay={90} {...props} />) as unknown as typeof RNPressable;
+/* Dokunmatik düğme (uygulamadaki bütün Pressable'lar bunu kullanır):
+   - parmak değdiği an yay fiziğiyle hafifçe küçülür, bırakınca yaylanarak geri gelir (Apple "akışkan arayüz" ilkesi)
+   - küçülme miktarı boyuta göre: küçük düğmede %4, tam genişlikteki satırda birkaç piksel
+   - kaydırılan listelerde yanlış basmayı önlemek için basma tepkisi çok kısa bir gecikmeyle başlar
+   - basılan öğenin ekrandaki yeri kaydedilir: açılan sayfa oradan büyüyerek gelir (Anim.tsx StackHost) */
+
+export type Origin = { x: number; y: number; w: number; h: number; t: number };
+let lastOrigin: Origin | null = null;
+/* son 700 ms içinde basılan öğenin yeri (yoksa null); bir kez alınır */
+export function takeOrigin(): Origin | null {
+  const o = lastOrigin; lastOrigin = null;
+  return o && Date.now() - o.t < 700 ? o : null;
+}
+
+let reduce = false;
+AccessibilityInfo.isReduceMotionEnabled?.().then((v) => { reduce = !!v; }).catch(() => {});
+AccessibilityInfo.addEventListener?.('reduceMotionChanged', (v: boolean) => { reduce = !!v; });
+export const reduceMotion = () => reduce;
+
+const AnimatedPressable = Animated.createAnimatedComponent(RNPressable);
+
+export const Pressable = React.forwardRef((props: any, ref: any) => {
+  const { style, onPressIn, onPressOut, onLayout, scale: scaleOn = true, disabled, ...rest } = props;
+  const sc = useRef(new Animated.Value(1)).current;
+  const size = useRef(0);
+  const inner = useRef<any>(null);
+  const [pressed, setPressed] = useState(false);
+  const setRef = useCallback((n: any) => { inner.current = n; if (typeof ref === 'function') ref(n); else if (ref) ref.current = n; }, [ref]);
+  const resolved = typeof style === 'function' ? style({ pressed, hovered: false }) : style;
+  const flat = StyleSheet.flatten(resolved) || {};
+  const shrink = Math.max(0.955, 1 - 9 / Math.max(40, size.current || 120));
+  const anim = scaleOn && !disabled && !reduce;
+  return (
+    <AnimatedPressable ref={setRef} unstable_pressDelay={90} disabled={disabled} {...rest}
+      onLayout={(e: any) => { size.current = Math.max(e.nativeEvent.layout.width, e.nativeEvent.layout.height); onLayout?.(e); }}
+      onPressIn={(e: any) => {
+        setPressed(true);
+        if (anim) Animated.spring(sc, { toValue: shrink, stiffness: 900, damping: 40, mass: 1, useNativeDriver: true }).start();
+        const ne = e?.nativeEvent; // önce parmağın yeri (anında), sonra öğenin tam yeri
+        if (ne && ne.pageX != null) lastOrigin = { x: ne.pageX - 24, y: ne.pageY - 24, w: 48, h: 48, t: Date.now() };
+        try { inner.current?.measureInWindow?.((x: number, y: number, w: number, h: number) => { if (w && h) lastOrigin = { x, y, w, h, t: Date.now() }; }); } catch { /* yok */ }
+        onPressIn?.(e);
+      }}
+      onPressOut={(e: any) => {
+        setPressed(false);
+        if (anim) Animated.spring(sc, { toValue: 1, stiffness: 520, damping: 22, mass: 1, useNativeDriver: true }).start();
+        onPressOut?.(e);
+      }}
+      style={[resolved, anim && { transform: [...(Array.isArray(flat.transform) ? flat.transform : []), { scale: sc }] }]} />
+  );
+}) as unknown as typeof RNPressable;

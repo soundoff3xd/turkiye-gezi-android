@@ -1,5 +1,6 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable } from './Tap';
 import { useT } from '../i18n';
 import { useStore } from '../lib/store';
 import { fmtDist, useLocation } from '../lib/location';

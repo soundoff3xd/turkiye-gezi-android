@@ -1,6 +1,8 @@
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Easing, PanResponder, StyleSheet, Text, View, useWindowDimensions, type StyleProp, type ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { reduceMotion, takeOrigin, type Origin } from './Tap';
 import { C, R, isDark } from '../theme';
 
 /* Akıcı geçişler ve yükleme animasyonları (yalnızca React Native Animated, yerel sürücüyle) */
@@ -34,7 +36,8 @@ export function TabLayer({ visible, dir = 1, children }: { visible: boolean; dir
     if (visible) {
       setMounted(true); setShown(true);
       off.setValue(d * width * 0.28); a.setValue(0);
-      Animated.timing(a, { toValue: 1, duration: 320, easing: EASE_OUT, useNativeDriver: true }).start();
+      if (reduceMotion()) { off.setValue(0); Animated.timing(a, { toValue: 1, duration: 160, useNativeDriver: true }).start(); }
+      else Animated.spring(a, { toValue: 1, stiffness: 340, damping: 36, mass: 1, restDisplacementThreshold: 0.002, restSpeedThreshold: 0.002, useNativeDriver: true }).start();
     } else {
       off.setValue(-d * width * 0.28);
       Animated.timing(a, { toValue: 0, duration: 240, easing: Easing.in(Easing.cubic), useNativeDriver: true })
@@ -78,14 +81,22 @@ export function TabIndicator({ index, count, color }: { index: number; count: nu
   );
 }
 
-/* Sayfa yığını: yeni sayfa sağdan kayarak gelir, geri dönünce sağa kayarak çıkar; alttaki sayfa hafifçe kararır */
-type Item<T> = { r: T; key: number; leaving: boolean };
-export function StackHost<T>({ stack, render }: { stack: T[]; render: (r: T) => React.ReactNode }) {
-  const [items, setItems] = useState<Item<T>[]>(() => stack.map((r, i) => ({ r, key: i, leaving: false })));
+/* Sayfa yığını.
+   - Dokunulan bir öğeden açılan sayfa o öğenin yerinden büyüyerek gelir, geri dönünce aynı yere küçülerek kapanır
+     (dokunulan yer bilinmiyorsa sağdan kayar).
+   - Sayfanın üst kısmından parmakla aşağı çekince sayfa parmağı izler; yeterince çekilirse kapanır,
+     yarıda bırakılırsa yay gibi yerine döner. Bırakma hızı kapanış animasyonuna aktarılır.
+   - Bütün hareketler yay fiziğiyle: ortasında kesilebilir, ani bitiş yok. */
+type Item<T> = { r: T; key: number; leaving: boolean; origin: Origin | null };
+const SPRING_OPEN = { stiffness: 300, damping: 34, mass: 1, restDisplacementThreshold: 0.002, restSpeedThreshold: 0.002 };
+const SPRING_CLOSE = { stiffness: 380, damping: 38, mass: 1, restDisplacementThreshold: 0.004, restSpeedThreshold: 0.004 };
+export function StackHost<T>({ stack, render, onPop, canDrag }: { stack: T[]; render: (r: T) => React.ReactNode; onPop?: () => void; canDrag?: (r: T) => boolean }) {
+  const [items, setItems] = useState<Item<T>[]>(() => stack.map((r, i) => ({ r, key: i, leaving: false, origin: null })));
   const prev = useRef(stack);
   const seq = useRef(stack.length);
   useEffect(() => {
     const old = prev.current; prev.current = stack;
+    const origin = stack.length > old.length ? takeOrigin() : null;
     setItems((cur) => {
       const live = cur.filter((x) => !x.leaving);
       // ortak başlangıcı koru, gidenleri "çıkıyor" olarak işaretle, yenileri ekle
@@ -93,7 +104,8 @@ export function StackHost<T>({ stack, render }: { stack: T[]; render: (r: T) => 
       while (same < stack.length && same < old.length && stack[same] === old[same]) same++;
       const kept = live.slice(0, same);
       const leaving = live.slice(same).map((x) => ({ ...x, leaving: true }));
-      const added = stack.slice(same).map((r) => ({ r, key: ++seq.current, leaving: false }));
+      const add = stack.slice(same);
+      const added = add.map((r, i) => ({ r, key: ++seq.current, leaving: false, origin: i === add.length - 1 ? origin : null }));
       return [...kept, ...added, ...leaving, ...cur.filter((x) => x.leaving)];
     });
   }, [stack]);
@@ -102,23 +114,76 @@ export function StackHost<T>({ stack, render }: { stack: T[]; render: (r: T) => 
   return (
     <>
       {items.map((x, i) => (
-        <Slide key={x.key} leaving={x.leaving} covered={!x.leaving && i < top} onGone={() => drop(x.key)}>{render(x.r)}</Slide>
+        <Slide key={x.key} leaving={x.leaving} covered={!x.leaving && i < top} origin={x.origin} onGone={() => drop(x.key)}
+          onDismiss={!x.leaving && i === top && onPop && (!canDrag || canDrag(x.r)) ? onPop : undefined}>{render(x.r)}</Slide>
       ))}
     </>
   );
 }
-function Slide({ leaving, covered, onGone, children }: { leaving: boolean; covered: boolean; onGone: () => void; children: React.ReactNode }) {
-  const { width } = useWindowDimensions();
-  const x = useRef(new Animated.Value(width)).current;
+function Slide({ leaving, covered, origin, onGone, onDismiss, children }: { leaving: boolean; covered: boolean; origin: Origin | null; onGone: () => void; onDismiss?: () => void; children: React.ReactNode }) {
+  const { width: W, height: H } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const zoom = !!origin && !reduceMotion();
+  // p: 0 = dokunulan öğenin yerinde/boyutunda, 1 = tam ekran.  x: yandan kayma.  drag: aşağı çekme (px)
+  const p = useRef(new Animated.Value(zoom ? 0 : 1)).current;
+  const x = useRef(new Animated.Value(zoom || reduceMotion() ? 0 : W)).current;
+  const drag = useRef(new Animated.Value(0)).current;
   const dim = useRef(new Animated.Value(0)).current;
-  useEffect(() => { Animated.timing(x, { toValue: 0, duration: 280, easing: EASE_OUT, useNativeDriver: true }).start(); }, [x]);
+  const fade = useRef(new Animated.Value(reduceMotion() ? 0 : 1)).current;
+  const [round, setRound] = useState(zoom);
+  const relV = useRef(0);   // bırakma hızı (px/sn), kapanışa aktarılır
+  const dragged = useRef(false);
+  const o = origin ? { cx: origin.x + origin.w / 2 - W / 2, cy: origin.y + origin.h / 2 - H / 2, s0: Math.min(0.9, Math.max(0.12, Math.max(origin.w / W, origin.h / H))) } : { cx: 0, cy: 0, s0: 1 };
+
   useEffect(() => {
-    if (leaving) Animated.timing(x, { toValue: width, duration: 220, easing: Easing.in(Easing.cubic), useNativeDriver: true }).start(() => onGone());
+    if (reduceMotion()) { Animated.timing(fade, { toValue: 1, duration: 160, useNativeDriver: true }).start(); return; }
+    if (zoom) Animated.spring(p, { toValue: 1, ...SPRING_OPEN, useNativeDriver: true }).start(({ finished }) => { if (finished) setRound(false); });
+    else Animated.spring(x, { toValue: 0, stiffness: 380, damping: 40, mass: 1, useNativeDriver: true }).start();
+  }, []); // eslint-disable-line
+  useEffect(() => {
+    if (!leaving) return;
+    setRound(true);
+    if (reduceMotion()) { Animated.timing(fade, { toValue: 0, duration: 140, useNativeDriver: true }).start(() => onGone()); return; }
+    const v = relV.current; relV.current = 0;
+    if (zoom) {
+      // dokunulan yere geri küçül; çekilmişse çekme de yaylanarak sıfırlanır (hız aktarılır)
+      Animated.parallel([
+        Animated.spring(p, { toValue: 0, ...SPRING_CLOSE, useNativeDriver: true }),
+        Animated.spring(drag, { toValue: 0, ...SPRING_CLOSE, velocity: v / 1000, useNativeDriver: true }),
+      ]).start(() => onGone());
+    } else if (dragged.current) {
+      Animated.spring(drag, { toValue: H, ...SPRING_CLOSE, velocity: Math.max(0.5, v / 1000), useNativeDriver: true }).start(() => onGone());
+    } else {
+      Animated.spring(x, { toValue: W, stiffness: 420, damping: 44, mass: 1, restDisplacementThreshold: 1, restSpeedThreshold: 1, useNativeDriver: true }).start(() => onGone());
+    }
   }, [leaving]); // eslint-disable-line
-  useEffect(() => { Animated.timing(dim, { toValue: covered ? 1 : 0, duration: 260, useNativeDriver: true }).start(); }, [covered, dim]);
+  useEffect(() => { Animated.spring(dim, { toValue: covered ? 1 : 0, stiffness: 300, damping: 34, mass: 1, useNativeDriver: true }).start(); }, [covered, dim]);
+
+  const onDismissRef = useRef(onDismiss); onDismissRef.current = onDismiss;
+  // aşağı çekip kapatma: yalnızca sayfanın üst kısmından (başlık ve üst görsel) başlayan dikey hareket
+  const pan = useRef(PanResponder.create({
+    onMoveShouldSetPanResponderCapture: (_e, g) => !!onDismissRef.current && g.y0 < insets.top + 130 && g.dy > 10 && g.dy > Math.abs(g.dx) * 1.4,
+    onPanResponderGrant: () => { dragged.current = true; setRound(true); drag.stopAnimation(); },
+    onPanResponderMove: (_e, g) => { drag.setValue(g.dy > 0 ? g.dy : -Math.sqrt(-g.dy) * 2); }, // yukarı çekerken lastik gibi direnç
+    onPanResponderRelease: (_e, g) => {
+      if (g.dy > H * 0.16 || g.vy > 0.9) { relV.current = g.vy * 1000; onDismissRef.current?.(); }
+      else { dragged.current = false; Animated.spring(drag, { toValue: 0, stiffness: 420, damping: 30, mass: 1, velocity: g.vy, useNativeDriver: true }).start(({ finished }) => { if (finished) setRound(false); }); }
+    },
+    onPanResponderTerminate: () => { dragged.current = false; Animated.spring(drag, { toValue: 0, stiffness: 420, damping: 30, mass: 1, useNativeDriver: true }).start(); },
+    onPanResponderTerminationRequest: () => false,
+  })).current;
+
+  const inv = Animated.subtract(1, p);
+  const pull = drag.interpolate({ inputRange: [0, H], outputRange: [1, 0.86], extrapolate: 'clamp' });
   return (
-    <Animated.View pointerEvents={leaving || covered ? 'none' : 'auto'}
-      style={[StyleSheet.absoluteFill, { backgroundColor: C.bg, transform: [{ translateX: Animated.add(x, dim.interpolate({ inputRange: [0, 1], outputRange: [0, -width * 0.18] })) }] },
+    <Animated.View pointerEvents={leaving || covered ? 'none' : 'auto'} {...pan.panHandlers}
+      style={[StyleSheet.absoluteFill, { backgroundColor: C.bg, overflow: round ? 'hidden' : 'visible', borderRadius: round ? 26 : 0,
+        opacity: zoom ? Animated.multiply(fade, p.interpolate({ inputRange: [0, 0.3, 1], outputRange: [0, 1, 1] })) : fade,
+        transform: [
+          { translateX: Animated.add(Animated.add(x, Animated.multiply(inv, o.cx)), dim.interpolate({ inputRange: [0, 1], outputRange: [0, -W * 0.18] })) },
+          { translateY: Animated.add(Animated.multiply(inv, o.cy), drag) },
+          { scale: Animated.multiply(p.interpolate({ inputRange: [0, 1], outputRange: [o.s0, 1] }), pull) },
+        ] },
         { shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 12, elevation: 8 }]}>
       <ThemeBg />
       {children}
@@ -127,19 +192,31 @@ function Slide({ leaving, covered, onGone, children }: { leaving: boolean; cover
   );
 }
 
-/* Parlayan taslak kutusu (içerik gelene kadar) */
-const pulse = new Animated.Value(0);
-let pulsing = false;
-function startPulse() {
-  if (pulsing) return; pulsing = true;
-  Animated.loop(Animated.sequence([
-    Animated.timing(pulse, { toValue: 1, duration: 750, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-    Animated.timing(pulse, { toValue: 0, duration: 750, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-  ])).start();
+/* Parlayan taslak kutusu (içerik gelene kadar): üstünden soldan sağa bir ışık geçer.
+   Bütün kutular aynı saati paylaşır, böylece ışık ekranda tek bir dalga gibi akar. */
+const sweep = new Animated.Value(0);
+let sweeping = false;
+function startSweep() {
+  if (sweeping) return; sweeping = true;
+  Animated.loop(Animated.timing(sweep, { toValue: 1, duration: 1150, easing: Easing.inOut(Easing.quad), useNativeDriver: true })).start();
 }
+const SHINE = isDark ? 'rgba(255,255,255,0.09)' : 'rgba(255,255,255,0.65)';
 export function Bone({ w = '100%', h = 14, r = 7, style }: { w?: number | `${number}%`; h?: number; r?: number; style?: StyleProp<ViewStyle> }) {
-  useEffect(startPulse, []);
-  return <Animated.View style={[{ width: w, height: h, borderRadius: r, backgroundColor: C.chipLine, opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.45, 0.9] }) }, style]} />;
+  useEffect(startSweep, []);
+  const [bw, setBw] = useState(0);
+  const sw = Math.max(60, bw * 0.55);
+  return (
+    <View onLayout={(e) => setBw(e.nativeEvent.layout.width)} style={[{ width: w, height: h, borderRadius: r, backgroundColor: C.chipLine, overflow: 'hidden', opacity: 0.8 }, style]}>
+      {bw > 0 && (
+        <Animated.View style={{ position: 'absolute', top: 0, bottom: 0, width: sw, transform: [{ translateX: sweep.interpolate({ inputRange: [0, 1], outputRange: [-sw, bw + sw] }) }] }}>
+          <Svg width={sw} height={h}>
+            <Defs><LinearGradient id="sh" x1="0" y1="0" x2="1" y2="0"><Stop offset="0" stopColor={SHINE} stopOpacity={0} /><Stop offset="0.5" stopColor={SHINE} stopOpacity={1} /><Stop offset="1" stopColor={SHINE} stopOpacity={0} /></LinearGradient></Defs>
+            <Rect x={0} y={0} width={sw} height={h} fill="url(#sh)" />
+          </Svg>
+        </Animated.View>
+      )}
+    </View>
+  );
 }
 export function SkeletonRows({ n = 7 }: { n?: number }) {
   return (

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Image, Pressable, Text, TextInput, View } from 'react-native';
+import { Image, Text, TextInput, View } from 'react-native';
+import { Pressable } from './Tap';
 import { useT } from '../i18n';
 import { useStore, type Review } from '../lib/store';
 import { trError } from '../lib/auth';

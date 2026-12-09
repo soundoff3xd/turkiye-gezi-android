@@ -42,6 +42,9 @@ type Store = {
   sendFeedback: (f: { kind: FeedbackKind; rating: number | null; body: string; version: string }) => Promise<void>;
   correct: (placeId: string, kind: CorrectionKind, note: string, lat?: number | null, lng?: number | null) => Promise<void>;
 };
+type QOp = { kind: 'visits' | 'favorites'; pid: string; on: boolean };
+/* sunucu reddi değil, bağlantı hatası mı? */
+const isNetErr = (e: any) => !!e && !e.code && /network|fetch|timeout|abort/i.test(String(e.message || e));
 export type CorrectionKind = 'konum' | 'bilgi' | 'kapali' | 'diger';
 const Ctx = createContext<Store | null>(null);
 export const useStore = () => useContext(Ctx) as Store;
@@ -135,11 +138,37 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
     setSugg(list); setMyVotes(votes); setMineToday(mine);
   }, []);
+  /* çevrimdışı sıra: internet yokken işaretlenen Gittim/Favori telefonda bekler, bağlantı gelince gönderilir */
+  const qKey = () => `gezi-q-${uidRef.current}`;
+  const qGet = async (): Promise<QOp[]> => { try { const v = await AsyncStorage.getItem(qKey()); return v ? JSON.parse(v) : []; } catch { return []; } };
+  const qSet = (q: QOp[]) => AsyncStorage.setItem(qKey(), JSON.stringify(q)).catch(() => {});
+  const send = (op: QOp) => op.on
+    ? supabase.from(op.kind).insert({ user_id: uidRef.current, place_id: op.pid })
+    : supabase.from(op.kind).delete().eq('user_id', uidRef.current).eq('place_id', op.pid);
+  const flushing = useRef(false);
+  const flush = useCallback(async () => {
+    if (!uidRef.current || flushing.current) return; flushing.current = true;
+    try {
+      let q = await qGet();
+      while (q.length) {
+        const { error } = await send(q[0]);
+        if (error && isNetErr(error)) break;                      // hâlâ bağlantı yok: sonra tekrar
+        q = q.slice(1); await qSet(q);                            // gönderildi ya da sunucu reddetti (ör. zaten var): sıradan çıkar
+      }
+    } finally { flushing.current = false; }
+  }, []); // eslint-disable-line
   const loadMine = useCallback(async () => {
     if (!uidRef.current) { setVisited(new Set()); setFaved(new Set()); return; }
+    await flush();
     const [v, f] = await Promise.all([supabase.from('visits').select('place_id'), supabase.from('favorites').select('place_id')]);
     if (v.error) throw v.error; if (f.error) throw f.error;
-    const vs = (v.data as any[]).map((x) => x.place_id), fs = (f.data as any[]).map((x) => x.place_id);
+    let vs = (v.data as any[]).map((x) => x.place_id), fs = (f.data as any[]).map((x) => x.place_id);
+    // gönderilemeyenler hâlâ sıradaysa sunucudan gelen listeye uygula (ekranda kaybolmasın)
+    for (const op of await qGet()) {
+      const arr = op.kind === 'visits' ? vs : fs, has = arr.includes(op.pid);
+      const next = op.on ? (has ? arr : [...arr, op.pid]) : arr.filter((x) => x !== op.pid);
+      if (op.kind === 'visits') vs = next; else fs = next;
+    }
     setVisited(new Set(vs)); setFaved(new Set(fs));
     fresh.current.mine = true; cacheSet(`mine-${uidRef.current}`, { vs, fs });
   }, []);
@@ -168,6 +197,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return () => { live = false; };
   }, [uid]);
   useEffect(() => { reload(); }, [uid, reload]);
+  useEffect(() => { const t = setInterval(() => { flush().catch(() => {}); }, 30000); return () => clearInterval(t); }, [flush]);
 
   /* ---- işlemler (önce ekranda değiştir, veritabanı reddederse geri al) ---- */
   const bump = (id: string, field: 'visits' | 'favs', d: number) =>
@@ -179,7 +209,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     const on = !set.has(placeId);
     const apply = (add: boolean) => { setSet((s) => { const n = new Set(s); add ? n.add(placeId) : n.delete(placeId); return n; }); bump(placeId, field, add ? 1 : -1); };
     apply(on);
-    const { error } = on ? await supabase.from(kind).insert({ user_id: uid, place_id: placeId }) : await supabase.from(kind).delete().eq('user_id', uid).eq('place_id', placeId);
+    let error: any = null;
+    try { ({ error } = await send({ kind, pid: placeId, on })); } catch (e) { error = e; }
+    if (error && isNetErr(error)) {                               // bağlantı yok: ekranda kalsın, sıraya al
+      const q = (await qGet()).filter((x) => !(x.kind === kind && x.pid === placeId));
+      await qSet([...q, { kind, pid: placeId, on }]);
+      return on;
+    }
     if (error) { apply(!on); throw error; }
     if (on) track(kind === 'visits' ? 'act:visit' : 'act:fav');
     return on;

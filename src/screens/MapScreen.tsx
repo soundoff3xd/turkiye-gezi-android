@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { FlatList, Keyboard, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Pressable } from '../components/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Camera, GeoJSONSource, Images, Layer, Map, type CameraRef } from '@maplibre/maplibre-react-native';
@@ -30,7 +31,7 @@ export default function MapScreen() {
   const { t, num, lang } = useT();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
-  const { places, toggle, error, reload, offline } = useStore();
+  const { places, toggle, visited, faved, error, reload, offline } = useStore();
   const { push } = useNav();
   const { focus } = useNavState();
   const toast = useToast();
@@ -135,7 +136,9 @@ export default function MapScreen() {
   }
   async function onToggle(kind: 'visits' | 'favorites') {
     if (!place) return;
-    try { const on = await toggle(kind, place.id); if (on) toast(kind === 'visits' ? 'Gittiğin yerlere eklendi' : 'Favorilere eklendi'); }
+    const on = !(kind === 'visits' ? visited : faved).has(place.id);   // beklemeden: önce ekranda göster, sonra kaydet
+    if (on) toast(kind === 'visits' ? 'Gittiğin yerlere eklendi' : 'Favorilere eklendi');
+    try { await toggle(kind, place.id); }
     catch (e) { toast(trError(e)); }
   }
 

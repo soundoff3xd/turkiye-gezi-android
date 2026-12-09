@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Image, Pressable, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { Image, ScrollView, Text, View, useWindowDimensions } from 'react-native';
+import { Pressable } from '../components/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../i18n';
 import { useStore } from '../lib/store';
@@ -41,7 +42,9 @@ export default function PlaceScreen({ id, initialTab = 'ov' }: { id: string; ini
   const v = visited.has(p.id), f = faved.has(p.id);
 
   async function onToggle(kind: 'visits' | 'favorites') {
-    try { const on = await toggle(kind, p!.id); if (on) toast(kind === 'visits' ? 'Gittiğin yerlere eklendi' : 'Favorilere eklendi'); }
+    const on = !(kind === 'visits' ? visited : faved).has(p!.id);   // beklemeden: önce ekranda göster, sonra kaydet
+    if (on) toast(kind === 'visits' ? 'Gittiğin yerlere eklendi' : 'Favorilere eklendi');
+    try { await toggle(kind, p!.id); }
     catch (e) { toast(trError(e)); }
   }
   const tabs: [typeof tab, string][] = [['ov', t('Genel bakış')], ['rev', t('Yorumlar')], ['pho', media.length ? t('Fotoğraflar ({1})', num(media.length)) : t('Fotoğraflar')], ['qa', t('Sorular')]];

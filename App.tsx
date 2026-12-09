@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { ActivityIndicator, Linking, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Modal, StyleSheet, Text, View } from 'react-native';
+import { Pressable } from './src/components/Tap';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -42,7 +43,7 @@ import { decodeRoute } from './src/lib/stops';
 import { checkForUpdate, install, later as updLater, openInBrowser, useAutoUpdateCheck, useUpdate, VERSION } from './src/lib/update';
 import { BADGES, earned } from './src/data/badges';
 import { Btn } from './src/components/common';
-import { PageLoader, Splash, StackHost, TabIndicator, TabLayer } from './src/components/Anim';
+import { Splash, StackHost, TabIndicator, TabLayer } from './src/components/Anim';
 import { C, isDark } from './src/theme';
 import ErrorBoundary from './src/components/ErrorBoundary';
 import { installCrashHandler, track } from './src/lib/telemetry';
@@ -54,6 +55,9 @@ installCrashHandler();
 
 // sekme değişince ya da üst bileşen yeniden çizilince bu ekranlar boşuna yeniden çizilmesin
 const MapM = React.memo(MapScreen), ExploreM = React.memo(ExploreScreen), ShowcaseM = React.memo(ShowcaseScreen), PlanM = React.memo(PlanScreen);
+
+// haritalı ya da yazı yazılan ekranlarda üstten aşağı çekip kapatma kapalı (harita kaydırmasıyla karışmasın)
+const NO_DRAG = new Set<Route['name']>(['nav', 'route', 'paint', 'photo', 'compose', 'suggest', 'feedback', 'trail', 'journal']);
 
 const TABS: [Tab, string, string][] = [['map', '🗺', 'Harita'], ['explore', '🧭', 'Keşfet'], ['plan', '📋', 'Planla'], ['photos', '📷', 'Vitrin']];
 
@@ -107,7 +111,7 @@ const ScreenM = React.memo(function Screen({ r }: { r: Route }) {
 function Shell() {
   const { t } = useT();
   const insets = useSafeAreaInsets();
-  const { setTab, reset } = useNav();
+  const { setTab, reset, pop } = useNav();
   const { tab, stack } = useNavState();
   const { start, clearStart } = usePrefs();
   // sekme değişiminin yönü: sağdaki sekmeye geçiş +1, soldakine −1
@@ -147,8 +151,7 @@ function Shell() {
           </Pressable>
         ))}
       </View>
-      <StackHost stack={stack} render={(r) => <ErrorBoundary label={r.name} t={t}><ScreenM r={r} /></ErrorBoundary>} />
-      <PageLoader signal={`${tab}|${stack.length}|${stack.length ? JSON.stringify(stack[stack.length - 1]) : ''}`} />
+      <StackHost stack={stack} onPop={pop} canDrag={(r: Route) => !NO_DRAG.has(r.name)} render={(r: Route) => <ErrorBoundary label={r.name} t={t}><ScreenM r={r} /></ErrorBoundary>} />
       <UpdateModal />
     </View>
   );

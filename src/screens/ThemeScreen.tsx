@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Appearance, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { Appearance, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { Pressable } from '../components/Tap';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../i18n';

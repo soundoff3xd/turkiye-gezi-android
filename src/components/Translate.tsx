@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Pressable } from './Tap';
 import { useT } from '../i18n';
 import { b } from './common';
 import { C } from '../theme';
