@@ -1,5 +1,6 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { FlatList, Image, KeyboardAvoidingView, Modal, Platform, ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import { ThemedModal } from '../components/Sheet';
 import { Pressable } from '../components/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Camera, GeoJSONSource, Layer, Map } from '@maplibre/maplibre-react-native';
@@ -116,16 +117,16 @@ export default function SuggestScreen() {
         <Btn label={t('Öneriyi gönder')} kind="pri" onPress={submit} busy={busy} style={{ marginTop: 14 }} />
       </PageScroll>
 
-      <Modal visible={picker === 'map'} animationType="slide" onRequestClose={() => setPicker(null)}>
+      <ThemedModal visible={picker === 'map'} onRequestClose={() => setPicker(null)}>
         <PickMap initial={pt} onCancel={() => setPicker(null)} onPick={(p) => { setPt(p); if (p.inTr) setIl(nearestProvince(p.lat, p.lng)); setPicker(null); }} />
-      </Modal>
-      <Modal visible={picker === 'il'} animationType="slide" onRequestClose={() => setPicker(null)}>
+      </ThemedModal>
+      <ThemedModal visible={picker === 'il'} onRequestClose={() => setPicker(null)}>
         <ListPick title={t('İl seç')} items={PROVINCES.map((p) => [p.n, p.n])} value={il} onPick={(v) => { setIl(v); setPicker(null); }} onClose={() => setPicker(null)} />
-      </Modal>
-      <Modal visible={picker === 'cat'} animationType="slide" onRequestClose={() => setPicker(null)}>
+      </ThemedModal>
+      <ThemedModal visible={picker === 'cat'} onRequestClose={() => setPicker(null)}>
         <ListPick title={t('Kategori seç')} items={GROUPS.flatMap(([g, gl]) => [[`#${g}`, t(gl)] as [string, string], ...Object.entries(SUBS).filter(([, v]) => v[0] === g).map(([k, v]) => [k, t(v[1])] as [string, string])])}
           value={c} onPick={(v) => { setC(v); setPicker(null); }} onClose={() => setPicker(null)} />
-      </Modal>
+      </ThemedModal>
     </KeyboardAvoidingView>
   );
 }

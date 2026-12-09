@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { FlatList, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { FlatList, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Pressable } from '../components/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../i18n';
@@ -20,7 +20,7 @@ import { useTrip } from '../lib/trip';
 import { photoOf } from '../data/photos';
 import { CinemaHero } from '../components/Cinema';
 import { Ambient } from '../components/Backdrop';
-import { GlowPressable, Pop, RotatingHint } from '../components/Fx';
+import { GlowPressable, Pop, RotatingHint, TabsBar } from '../components/Fx';
 import { feel } from '../lib/feel';
 import { Atom } from '../components/Anim';
 
@@ -147,29 +147,28 @@ export default function ExploreScreen() {
       </View>
 
       <WeatherPicks />
-      <Text style={[b.boxH, { marginTop: 18 }]}>{t('Sırala')}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {ALL_SORTS.map(([k, l]) => (
-          <GlowPressable key={k} onPress={() => { if (k !== sort) feel.focus(); pickSort(k); }} style={[{ width: '48.6%', borderRadius: R.md, padding: 12, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }, sort === k ? { backgroundColor: C.solid, borderColor: C.solid } : { backgroundColor: C.surface, borderColor: C.line }]}
-            accessibilityRole="button" accessibilityState={{ selected: sort === k }}>
-            <Pop key={sort === k ? 'on' : 'off'} from={sort === k ? 0.5 : 1}><Text style={{ fontSize: 17, color: sort === k ? '#FFFFFF' : C.accent }}>{SORT_ICON[k]}</Text></Pop>
-            <Text style={{ fontWeight: '700', color: sort === k ? '#FFFFFF' : C.ink, flexShrink: 1 }}>{t(l)}</Text>
-          </GlowPressable>
-        ))}
-      </View>
+      {/* sırala: tek satırda kayan hap seçici; seçili hap yaylanarak kayar */}
+      <Text style={ex.sec}>{t('Sırala').toLocaleUpperCase()}</Text>
+      <TabsBar pill items={ALL_SORTS.map(([k, l]) => [k, `${SORT_ICON[k]}  ${t(l)}`] as [Sort, string])} value={sort} onChange={(k) => pickSort(k)} />
 
-      <Text style={[b.boxH, { marginTop: 16 }]}>{t('Kategori')}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-        {[...(mineG.size ? [['foryou', 'Senin için'] as [string, string]] : []), ['all', 'Tümü'] as [string, string], ...GROUPS].map(([k, l]) => (
-          <GlowPressable key={k} onPress={() => { if (k !== cat) feel.focus(); setCat(k); setSub('all'); }} style={[{ width: '31.6%', borderRadius: R.md, paddingVertical: 10, paddingHorizontal: 8, borderWidth: 1, alignItems: 'center' }, cat === k ? { backgroundColor: C.solid, borderColor: C.solid } : k === 'foryou' ? { backgroundColor: C.soft, borderColor: C.accent } : { backgroundColor: C.surface, borderColor: C.line },
-            k === 'foryou' && { width: '100%', flexDirection: 'row', justifyContent: 'center', gap: 10 }]}
-            accessibilityRole="button" accessibilityState={{ selected: cat === k }}>
-            <Pop key={cat === k ? 'on' : 'off'} from={cat === k ? 0.5 : 1}><Text style={{ fontSize: 20 }}>{GROUP_ICON[k]}</Text></Pop>
-            <Text style={{ fontWeight: '700', fontSize: 13, color: cat === k ? '#FFFFFF' : C.ink, textAlign: 'center' }} numberOfLines={2}>{t(l)}</Text>
-            <Text style={{ fontSize: 12, color: cat === k ? C.solidSub : C.muted }}>{num(groupCount(k))}</Text>
-          </GlowPressable>
-        ))}
-      </View>
+      {/* kategori: eşit boyda kartlar; simge yuvarlak içinde, sayısı altta; seçili kart vurgu renginde ve hafif büyür */}
+      <Text style={[ex.sec, { marginTop: 18 }]}>{t('Kategori').toLocaleUpperCase()}</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingVertical: 4, paddingRight: 8 }} style={{ marginHorizontal: -16 }}>
+        <View style={{ width: 6 }} />
+        {[...(mineG.size ? [['foryou', 'Senin için'] as [string, string]] : []), ['all', 'Tümü'] as [string, string], ...GROUPS].map(([k, l]) => {
+          const on = cat === k, fy = k === 'foryou';
+          return (
+            <Pop key={k + (on ? '1' : '0')} from={on ? 0.9 : 1}>
+              <GlowPressable onPress={() => { if (k !== cat) feel.focus(); setCat(k); setSub('all'); }} accessibilityRole="button" accessibilityState={{ selected: on }}
+                style={[ex.cat, fy && !on && { borderColor: C.accent }, on && { borderColor: C.accent, backgroundColor: C.soft, transform: [{ scale: 1.03 }] }]}>
+                <View style={[ex.catIc, on || fy ? { backgroundColor: C.accent } : null]}><Text style={{ fontSize: 21 }}>{GROUP_ICON[k]}</Text></View>
+                <Text style={[ex.catT, on && { color: C.accent }]} numberOfLines={2}>{t(l)}</Text>
+                <Text style={[ex.catN, on && { color: C.accent }]}>{num(groupCount(k))}</Text>
+              </GlowPressable>
+            </Pop>
+          );
+        })}
+      </ScrollView>
       {subs.length > 0 && (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 10 }}>
           <Chip label={t('Tümü')} on={sub === 'all'} onPress={() => setSub('all')} />
@@ -211,3 +210,11 @@ export default function ExploreScreen() {
     </View>
   );
 }
+
+const ex = StyleSheet.create({
+  sec: { color: C.muted, fontSize: 12.5, fontWeight: '800', letterSpacing: 1, marginTop: 20, marginBottom: 8 },
+  cat: { width: 100, height: 118, borderRadius: R.lg, backgroundColor: C.surface, borderWidth: 1.5, borderColor: C.chipLine, alignItems: 'center', justifyContent: 'center', gap: 6, padding: 8 },
+  catIc: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center' },
+  catT: { color: C.ink, fontWeight: '800', fontSize: 12.5, textAlign: 'center', lineHeight: 16 },
+  catN: { color: C.muted, fontSize: 11.5, fontWeight: '700' },
+});

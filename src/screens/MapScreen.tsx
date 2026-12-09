@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, FlatList, Keyboard, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Animated, FlatList, Image, Keyboard, ScrollView, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { Pressable } from '../components/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -15,6 +15,9 @@ import { REGIONS, catName, fold, type Place } from '../data/catalog';
 import PlaceSheet from '../components/PlaceSheet';
 import AccountMenu from '../components/AccountMenu';
 import { Pop, PulseRing, showPreview } from '../components/Fx';
+import { FadeImage } from '../components/Anim';
+import { reduceMotion } from '../components/Tap';
+import { photoOf, photoSrc } from '../data/photos';
 import { feel } from '../lib/feel';
 import { C, R, isDark, shadow } from '../theme';
 
@@ -26,6 +29,33 @@ export const MAP_STYLES: Record<string, [string, string, string]> = {
   sat: ['Uydu', 'https://tiles.openfreemap.org/styles/liberty', '#1B2A2E'],
 };
 export const MAP_STYLE = MAP_STYLES.std[1];
+/* ünlü yer baloncuğu: yuvarlak gerçek fotoğraf, beyaz çerçeve, temanın renginde kuyruk ve gölge;
+   haritada belirirken yaylanarak büyür, seçilince büyüyüp nabız atar; yakınlaşınca adı altında görünür */
+function LandmarkPin({ id, name, count, sel, zoom }: { id: string; name: string; count: number; sel: boolean; zoom: number }) {
+  const a = useRef(new Animated.Value(reduceMotion() ? 1 : 0)).current;
+  const sc = useRef(new Animated.Value(1)).current;
+  useEffect(() => { if (!reduceMotion()) Animated.spring(a, { toValue: 1, stiffness: 260, damping: 13, mass: 1, useNativeDriver: true }).start(); }, [a]);
+  useEffect(() => { Animated.spring(sc, { toValue: sel ? 1.22 : zoom < 6 ? 0.82 : 1, stiffness: 320, damping: 14, mass: 1, useNativeDriver: true }).start(); }, [sel, zoom < 6, sc]); // eslint-disable-line
+  const ph = photoOf(id), S = 52;
+  return (
+    <Animated.View style={{ alignItems: 'center', opacity: a, transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [-18, 0] }) }, { scale: Animated.multiply(sc, a.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] })) }] }}>
+      {sel && <View style={{ position: 'absolute', top: -S * 0.7 + S / 2 }}><PulseRing color={C.accent} size={S} /></View>}
+      <View style={{ width: S + 6, height: S + 6, borderRadius: (S + 6) / 2, backgroundColor: '#FFFFFF', padding: 3, shadowColor: '#000', shadowOpacity: 0.3, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 6 }}>
+        {ph ? <FadeImage source={photoSrc(ph.url(120))} style={{ width: S, height: S, borderRadius: S / 2, backgroundColor: C.soft }} />
+          : <Image source={(MARKER_IMAGES as any)[`lm_${id}`]} style={{ width: S, height: S }} resizeMode="contain" />}
+      </View>
+      <View style={{ width: 12, height: 12, backgroundColor: '#FFFFFF', transform: [{ rotate: '45deg' }], marginTop: -7, borderBottomRightRadius: 2 }} />
+      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: C.accent, marginTop: 1, borderWidth: 2, borderColor: '#FFFFFF' }} />
+      {count > 1 && <View style={{ position: 'absolute', top: -4, right: -8, minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 5, backgroundColor: C.accent, borderWidth: 2, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: C.onAccent, fontSize: 11, fontWeight: '900' }}>{count > 99 ? '99+' : count}</Text>
+      </View>}
+      {zoom >= 6.5 && <View style={{ marginTop: 3, maxWidth: 120, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.92)' }}>
+        <Text style={{ color: '#14313A', fontSize: 11.5, fontWeight: '800' }} numberOfLines={1}>{name}</Text>
+      </View>}
+    </Animated.View>
+  );
+}
+
 /* yaylanarak kayan küçük anahtar */
 function Toggle({ on }: { on: boolean }) {
   const a = useRef(new Animated.Value(on ? 1 : 0)).current;
@@ -102,13 +132,15 @@ export default function MapScreen() {
         ...cl.map((c) => {
           const head = c.m[0], lm = LANDMARKS.has(head.id) ? 1 : 0;
           return c.m.length === 1
-            ? feat(head, { k: 'p', id: head.id, n: head.n, ic: markerOf(head.id, head.c), lm, sel: 0, t: prio(head) })
-            : feat(head, { k: 'c', ids: c.m.map((p) => p.id).join(','), n: c.m.length, ic: lm ? markerOf(head.id, head.c) : '', lm, sel: 0, t: prio(head) });
+            ? feat(head, { k: 'p', id: head.id, n: head.n, ic: markerOf(head.id, head.c), lm, sel: 0, t: prio(head), hid: head.id, hn: head.n })
+            : feat(head, { k: 'c', ids: c.m.map((p) => p.id).join(','), n: c.m.length, ic: lm ? markerOf(head.id, head.c) : '', lm, sel: 0, t: prio(head), hid: head.id, hn: head.n });
         }),
-        ...(sp ? [feat(sp, { k: 'p', id: sp.id, n: sp.n, ic: markerOf(sp.id, sp.c), lm: LANDMARKS.has(sp.id) ? 1 : 0, sel: 1, t: 99 })] : []),
+        ...(sp ? [feat(sp, { k: 'p', id: sp.id, n: sp.n, ic: markerOf(sp.id, sp.c), lm: LANDMARKS.has(sp.id) ? 1 : 0, sel: 1, t: 99, hid: sp.id, hn: sp.n })] : []),
       ],
     } as GeoJSON.FeatureCollection;
   }, [shown, sel, zi]);
+  const lmFeats = useMemo(() => data.features.filter((f: any) => f.properties?.lm === 1), [data]);
+  const dark = style === 'dark' || style === 'sat';
   const pinData = useMemo<GeoJSON.FeatureCollection>(() => ({ type: 'FeatureCollection', features: pin ? [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: pin } }] : [] }), [pin]);
   const hay = useMemo(() => new globalThis.Map(places.map((p) => [p.id, fold(`${p.n} ${p.il} ${p.semt || ''} ${catName(p.c)} ${t(catName(p.c))}`)])), [places, t]);
   const matches = useMemo(() => {
@@ -176,29 +208,38 @@ export default function MapScreen() {
               cam.current?.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: { top: topH + 40, right: 50, bottom: 140, left: 50 }, duration: 650 });
             } else { const p = places.find((x) => x.id === f.properties?.id); if (p) select(p); }
           }}>
+          {/* kümeler: temanın renginde halkalı, cam görünümlü yuvarlak ve yumuşak ışık halesi */}
+          <Layer type="circle" id="cluster-halo" filter={['all', ['==', ['get', 'k'], 'c'], ['==', ['get', 'lm'], 0]]}
+            paint={{ 'circle-color': C.accent, 'circle-opacity': 0.2, 'circle-blur': 0.6, 'circle-radius': ['step', ['get', 'n'], 26, 10, 31, 30, 37] }} />
           <Layer type="circle" id="clusters" filter={['all', ['==', ['get', 'k'], 'c'], ['==', ['get', 'lm'], 0]]}
-            paint={{ 'circle-color': C.solid, 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 2.5, 'circle-radius': ['step', ['get', 'n'], 17, 10, 21, 30, 26] }} />
+            paint={{ 'circle-color': dark ? '#1C2326' : '#FFFFFF', 'circle-opacity': 0.94, 'circle-stroke-color': C.accent, 'circle-stroke-width': 3, 'circle-radius': ['step', ['get', 'n'], 17, 10, 21, 30, 26] }} />
           <Layer type="symbol" id="cluster-count" filter={['all', ['==', ['get', 'k'], 'c'], ['==', ['get', 'lm'], 0]]}
-            layout={{ 'text-field': ['to-string', ['get', 'n']], 'text-font': ['Noto Sans Bold'], 'text-size': 13, 'text-allow-overlap': true, 'text-ignore-placement': true }}
-            paint={{ 'text-color': '#FFFFFF' }} />
-          <Layer type="circle" id="sel-halo" filter={['==', ['get', 'sel'], 1]}
+            layout={{ 'text-field': ['to-string', ['get', 'n']], 'text-font': ['Noto Sans Bold'], 'text-size': 13.5, 'text-allow-overlap': true, 'text-ignore-placement': true }}
+            paint={{ 'text-color': dark ? '#FFFFFF' : C.ink }} />
+          <Layer type="circle" id="sel-halo" filter={['all', ['==', ['get', 'sel'], 1], ['==', ['get', 'lm'], 0]]}
             paint={{ 'circle-color': C.accent, 'circle-radius': 24, 'circle-opacity': 0.25 }} />
           <Layer type="symbol" id="points" filter={['all', ['==', ['get', 'k'], 'p'], ['==', ['get', 'lm'], 0]]}
             layout={{ 'icon-image': ['get', 'ic'], 'icon-size': ['case', ['==', ['get', 'sel'], 1], 1.35, 1], 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': ['get', 't'] }} />
-          <Layer type="symbol" id="names" filter={['==', ['get', 'k'], 'p']} minzoom={9}
+          <Layer type="symbol" id="names" filter={['all', ['==', ['get', 'k'], 'p'], ['==', ['get', 'lm'], 0]]} minzoom={9}
             layout={{ 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Bold'], 'text-size': 12.5, 'text-offset': ['case', ['==', ['get', 'lm'], 1], ['literal', [0, 0.3]], ['literal', [0, 1.3]]], 'text-anchor': 'top', 'text-max-width': 9, 'text-optional': true }}
             paint={{ 'text-color': (style === 'dark' || style === 'sat') ? '#FFFFFF' : C.ink, 'text-halo-color': (style === 'dark' || style === 'sat') ? '#14313A' : '#FFFFFF', 'text-halo-width': 1.6 }} />
-          {/* ünlü yerler ve ünlü yer içeren kümeler: özel çizim (+ sayı rozeti) */}
-          <Layer type="symbol" id="lm-icons" filter={['==', ['get', 'lm'], 1]}
-            layout={{ 'icon-image': ['get', 'ic'], 'icon-anchor': 'bottom', 'icon-allow-overlap': true, 'icon-ignore-placement': true, 'symbol-sort-key': ['get', 't'],
-              'icon-size': ['*', ['case', ['==', ['get', 'sel'], 1], 1.25, 1], ['interpolate', ['linear'], ['zoom'], 4, 0.72, 7, 0.88, 10, 1]],
-              'text-field': ['case', ['==', ['get', 'k'], 'c'], ['to-string', ['get', 'n']], ''], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-anchor': 'center', 'text-offset': [1.35, -3.4],
-              'text-allow-overlap': true, 'text-ignore-placement': true }}
-            paint={{ 'text-color': '#FFFFFF', 'text-halo-color': C.ink, 'text-halo-width': 4 }} />
         </GeoJSONSource>
         <GeoJSONSource id="me" data={meData}>
           <Layer type="circle" id="me-dot" paint={{ 'circle-radius': 8, 'circle-color': '#1F6FEB', 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 3 }} />
         </GeoJSONSource>
+        {/* ünlü yerler (uzaktan da görünür): gerçek fotoğraflı baloncuklar; yaylanarak belirir, içinde başka yer varsa sayı rozeti */}
+        {lmFeats.map((f: any) => (
+          <Marker key={f.properties.hid} id={`lm-${f.properties.hid}`} lngLat={f.geometry.coordinates} anchor="bottom"
+            onPress={() => {
+              if (f.properties.k === 'c') {
+                const ps = String(f.properties.ids).split(',').map((id: string) => places.find((x) => x.id === id)).filter(Boolean) as Place[];
+                const xs = ps.map((p) => p.lng), ys = ps.map((p) => p.lat);
+                feel.tap(); cam.current?.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: { top: topH + 40, right: 50, bottom: 140, left: 50 }, duration: 650 });
+              } else { const p = places.find((x) => x.id === f.properties.hid); if (p) select(p); }
+            }}>
+            <LandmarkPin id={f.properties.hid} name={f.properties.hn} count={f.properties.k === 'c' ? f.properties.n : 1} sel={sel === f.properties.hid} zoom={zoom} />
+          </Marker>
+        ))}
         {/* canlı konum: nabız gibi atan mavi halka; seçili yer: vurgu renginde halka */}
         {pos && <Marker id="me-pulse" lngLat={[pos.lng, pos.lat]} anchor="center"><PulseRing color="#1F6FEB" size={22} /></Marker>}
         {place && <Marker key={place.id} id="sel-pulse" lngLat={[place.lng, place.lat]} anchor="center"><PulseRing color={C.accent} size={30} rings={2} period={2200} /></Marker>}

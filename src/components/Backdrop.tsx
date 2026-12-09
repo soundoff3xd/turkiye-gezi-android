@@ -113,12 +113,15 @@ export function BgAnimation({ kind }: { kind: BgAnim }) {
 
 /* fotoğrafın üstündeki karartma: üstte açık, aşağı doğru temanın zeminine yaklaşır ama hiç tam örtmez */
 function Shade({ strong = 0.6 }: { strong?: number }) {
+  // degrade temalarda karartma da degradenin renklerinden yapılır: fotoğraf degradeyi bastırmaz, ikisi birlikte görünür
+  const g = C.grad ? C.grad.split(',') : null;
+  const top = g ? g[0] : C.bg, mid = g ? C.bg : C.bg, bot = g ? g[1] : C.bg;
   return (
     <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none" pointerEvents="none">
-      <Defs><LinearGradient id="bdshade" x1="0" y1="0" x2="0" y2="1">
-        <Stop offset="0" stopColor={C.bg} stopOpacity={isDark ? 0.3 : 0.45} />
-        <Stop offset="0.45" stopColor={C.bg} stopOpacity={isDark ? strong : strong + 0.1} />
-        <Stop offset="1" stopColor={C.bg} stopOpacity={isDark ? Math.min(0.92, strong + 0.25) : Math.min(0.94, strong + 0.3)} />
+      <Defs><LinearGradient id="bdshade" x1="0" y1="0" x2="0.35" y2="1">
+        <Stop offset="0" stopColor={top} stopOpacity={isDark ? 0.3 : 0.45} />
+        <Stop offset="0.45" stopColor={mid} stopOpacity={isDark ? strong : strong + 0.1} />
+        <Stop offset="1" stopColor={bot} stopOpacity={isDark ? Math.min(0.92, strong + 0.25) : Math.min(0.94, strong + 0.3)} />
       </LinearGradient></Defs>
       <Rect x="0" y="0" width="100%" height="100%" fill="url(#bdshade)" />
     </Svg>
@@ -162,12 +165,23 @@ export function Ambient({ placeId, particles = true, strong = 0.62 }: { placeId?
   // Temalar'da kendi arka plan fotoğrafını seçtiysen her yerde o görünür; hareket seçtiysen parçacıklar yerine o oynar
   if (BACKDROP.photo) return <Backdrop />;
   const ph = placeId ? photoOf(placeId) : null;
+  const grad = C.grad ? C.grad.split(',') : null;
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden', backgroundColor: C.bg }]}>
+      {grad && <GradFill a={grad[0]} b={grad[1]} />}
       <PhotoLayers uri={ph ? ph.url(250) : null} />
       <Shade strong={strong} />
       {BACKDROP.anim && BACKDROP.anim !== 'none' ? <BgAnimation kind={BACKDROP.anim} /> : particles && <Particles />}
     </View>
+  );
+}
+
+function GradFill({ a, b }: { a: string; b: string }) {
+  return (
+    <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none">
+      <Defs><LinearGradient id="tg" x1="0" y1="0" x2="0.35" y2="1"><Stop offset="0" stopColor={a} /><Stop offset="1" stopColor={b} /></LinearGradient></Defs>
+      <Rect x="0" y="0" width="100%" height="100%" fill="url(#tg)" />
+    </Svg>
   );
 }
 
@@ -178,12 +192,7 @@ export function Backdrop({ anim = BACKDROP.anim, photo = BACKDROP.photo }: { ani
   const uri = bgPhotoUri(photo);
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden', backgroundColor: C.bg }]}>
-      {grad && (
-        <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none">
-          <Defs><LinearGradient id="tg" x1="0" y1="0" x2="0.35" y2="1"><Stop offset="0" stopColor={grad[0]} /><Stop offset="1" stopColor={grad[1]} /></LinearGradient></Defs>
-          <Rect x="0" y="0" width="100%" height="100%" fill="url(#tg)" />
-        </Svg>
-      )}
+      {grad && <GradFill a={grad[0]} b={grad[1]} />}
       {uri && <><PhotoLayers uri={uri} blur={uri.startsWith('http') ? 10 : 6} /><Shade strong={0.55} /></>}
       <BgAnimation kind={anim || 'none'} />
     </View>

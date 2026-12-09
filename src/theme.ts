@@ -16,7 +16,7 @@ export type ThemeMode = 'system' | 'light' | 'dark';
 export type FontKey = 'system' | 'nunito' | 'lora' | 'montserrat' | 'comfortaa';
 export type BgAnim = 'none' | 'particles' | 'stars' | 'snow' | 'aurora';
 /* bgPhoto: 'p:<yer kimliği>' (rehberdeki bir yerin fotoğrafı) ya da 'u:<dosya adresi>' (kendi fotoğrafın) */
-export type ThemeCfg = { preset: string; accent?: string; tint?: string; base?: 'light' | 'dark'; grad?: boolean; font?: FontKey; size?: number; bgAnim?: BgAnim; bgPhoto?: string };
+export type ThemeCfg = { preset: string; accent?: string; tint?: string; base?: 'light' | 'dark'; grad?: boolean; font?: FontKey; size?: number; bgAnim?: BgAnim; bgPhoto?: string; gradPct?: number };
 /* uygulama genelindeki arka plan (Temalar'dan seçilir; sayfaların arkasında çizilir) */
 export const BACKDROP: { anim: BgAnim; photo?: string } = { anim: 'none' };
 /* hazır temalar: taban (açık/koyu), vurgu rengi, isteğe bağlı degrade arka plan */
@@ -64,12 +64,14 @@ export function buildPalette(cfg: ThemeCfg, systemDark: boolean) {
     Object.assign(P, { accent: a, danger: a, accentRgb: `${r},${g},${b}`, soft: mix(P.bg, a, dark ? 0.22 : 0.14), link: dark ? mix(a, '#FFFFFF', 0.25) : a });
   }
   // arka plan: hazır degrade ya da kendi tonun (düz veya degrade)
-  let grad: [string, string] | null = pr.grad && !custom ? pr.grad : null;
+  // degrade yoğunluğu (%): hazır temalarda %100 = temanın kendi degradesi; kendi renginde %60 = eski varsayılan
+  const gk = Math.max(0.1, Math.min(1, (cfg.gradPct ?? (custom ? 60 : 100)) / 100));
+  let grad: [string, string] | null = pr.grad && !custom ? [pr.grad[0], mix(pr.grad[0], pr.grad[1], gk)] : null;
   if (custom && cfg.tint && isHex(cfg.tint)) {
     const t = cfg.tint.startsWith('#') ? cfg.tint : '#' + cfg.tint;
     // taban tonla uyuşmuyorsa (koyu temada açık ton gibi) tonu tabana yaklaştır
     const base = dark ? (lum(t) > 0.2 ? mix(t, '#0B0F14', 0.8) : t) : (lum(t) < 0.6 ? mix(t, '#FFFFFF', 0.85) : t);
-    grad = cfg.grad ? [base, mix(base, P.accent, dark ? 0.35 : 0.22)] : null;
+    grad = cfg.grad ? [base, mix(base, P.accent, Math.min(0.75, (dark ? 0.35 : 0.22) * (gk / 0.6)))] : null;
     if (!cfg.grad) Object.assign(P, { bg: base, screen: base, surface: dark ? mix(base, '#FFFFFF', 0.06) : mix(base, '#FFFFFF', 0.7) });
   }
   if (grad) {

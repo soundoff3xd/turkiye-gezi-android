@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ThemedModal } from '../components/Sheet';
 import { feel } from '../lib/feel';
 import { Particles } from '../components/Backdrop';
 import { Pop } from '../components/Fx';
@@ -103,12 +104,12 @@ export default function AuthScreen() {
           <Text onPress={() => setPrivOpen(true)} style={{ color: C.accent, fontWeight: '800' }} accessibilityRole="link">{t('Gizlilik ve KVKK')}</Text>
         </Text>
       </ScrollView>
-      <Modal visible={privOpen} animationType="slide" onRequestClose={() => setPrivOpen(false)}>
+      <ThemedModal visible={privOpen} onRequestClose={() => setPrivOpen(false)}>
         <PrivacyScreen onClose={() => setPrivOpen(false)} />
-      </Modal>
-      <Modal visible={langOpen} animationType="slide" onRequestClose={() => setLangOpen(false)}>
+      </ThemedModal>
+      <ThemedModal visible={langOpen} onRequestClose={() => setLangOpen(false)}>
         <LangScreen onClose={() => setLangOpen(false)} />
-      </Modal>
+      </ThemedModal>
     </KeyboardAvoidingView>
   );
 }

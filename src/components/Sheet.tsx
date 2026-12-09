@@ -3,6 +3,7 @@ import { Animated, Modal, PanResponder, Pressable as RNPressable, StyleSheet, Vi
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { reduceMotion } from './Tap';
 import { feel } from '../lib/feel';
+import { Backdrop } from './Backdrop';
 import { C, shadow } from '../theme';
 
 /* =========================================================================
@@ -169,6 +170,19 @@ export function SpringModal({ visible, onRequestClose, children, kind = 'sheet' 
         : { transform: [{ translateY: a.interpolate({ inputRange: [0, 1], outputRange: [height * 0.55, 0] }) }] }]}>
         {children}
       </Animated.View>
+    </Modal>
+  );
+}
+
+/* tam ekran pencere (aşağıdan kayar): içinde de temanın degradesi / arka planı görünür
+   (pencereler uygulamanın arka planının üstünde değil, ayrı açıldığı için kendi zeminini çizer) */
+export function ThemedModal({ visible, onRequestClose, children }: { visible: boolean; onRequestClose: () => void; children: React.ReactNode }) {
+  return (
+    <Modal visible={visible} animationType="slide" onRequestClose={onRequestClose}>
+      <View style={{ flex: 1, backgroundColor: C.bg }}>
+        <Backdrop />
+        {children}
+      </View>
     </Modal>
   );
 }

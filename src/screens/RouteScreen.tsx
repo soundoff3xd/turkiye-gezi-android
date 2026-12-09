@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Linking, Modal, ScrollView, Share, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { Pressable, reduceMotion } from '../components/Tap';
-import { Sheet } from '../components/Sheet';
+import { Sheet, ThemedModal } from '../components/Sheet';
 import { Pop, PulseRing } from '../components/Fx';
 import { Atom, Loader } from '../components/Anim';
 import { feel } from '../lib/feel';
@@ -388,7 +388,7 @@ export function AddStop({ open, onClose, onPick, skip }: { open: boolean; onClos
     return pool.filter((p) => fold(`${p.n} ${p.il} ${p.semt || ''}`).includes(f)).slice(0, 40);
   }, [q, places, skip, faved, visited]);
   return (
-    <Modal visible={open} animationType="slide" onRequestClose={onClose}>
+    <ThemedModal visible={open} onRequestClose={onClose}>
       <View style={{ flex: 1, backgroundColor: C.screen, paddingTop: insets.top }}>
         <Header onBack={onClose} title={t('Durak ekle')} />
         <View style={{ padding: 12 }}>
@@ -408,7 +408,7 @@ export function AddStop({ open, onClose, onPick, skip }: { open: boolean; onClos
           {!list.length && <Empty title={t('Sonuç bulunamadı.')} />}
         </ScrollView>
       </View>
-    </Modal>
+    </ThemedModal>
   );
 }
 

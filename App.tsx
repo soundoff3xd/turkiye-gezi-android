@@ -44,7 +44,7 @@ import { decodeRoute } from './src/lib/stops';
 import { checkForUpdate, install, later as updLater, openInBrowser, useAutoUpdateCheck, useUpdate, VERSION } from './src/lib/update';
 import { BADGES, earned } from './src/data/badges';
 import { Btn } from './src/components/common';
-import { Splash, StackHost, TabIndicator, TabLayer, Loader } from './src/components/Anim';
+import { Splash, StackHost, ThemeBg, TabIndicator, TabLayer, Loader } from './src/components/Anim';
 import { C, isDark } from './src/theme';
 import ErrorBoundary from './src/components/ErrorBoundary';
 import { installCrashHandler, track } from './src/lib/telemetry';
@@ -269,6 +269,11 @@ function useBadgeToasts() {
   }, [me, visited, posts, loading]); // eslint-disable-line
 }
 
+/* giriş ve ilk açılış ekranlarının arkası: degrade tema / seçilen arka plan (bu ekranlar sekme katmanlarının dışında) */
+function Themed({ children }: { children: React.ReactNode }) {
+  return <View style={{ flex: 1, backgroundColor: C.bg }}><ThemeBg />{children}</View>;
+}
+
 function Root() {
   const { t } = useT();
   const { ready, me } = useAuth();
@@ -277,9 +282,9 @@ function Root() {
     return <Splash label={t('Türkiye Gezi Rehberi')} />;
   }
   // ilk açılış: dil ve ilgi alanları
-  if (!prefs.onboarded) return <OnboardingScreen />;
+  if (!prefs.onboarded) return <Themed><OnboardingScreen /></Themed>;
   // Hesap olmadan uygulama kullanılamaz
-  if (!me) return <AuthScreen />;
+  if (!me) return <Themed><AuthScreen /></Themed>;
   return (
     <StoreProvider>
       <LocationProvider>

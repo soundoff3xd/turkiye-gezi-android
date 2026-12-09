@@ -19,7 +19,7 @@ import { trError } from '../lib/auth';
 import type { BgAnim } from '../theme';
 const BG_ANIMS: [BgAnim, string, string][] = [['none', '✖', 'Yok'], ['particles', '✨', 'Işık parçacıkları'], ['stars', '🌌', 'Yıldızlı gece'], ['snow', '❄️', 'Kar'], ['aurora', '🌈', 'Işık bulutu']];
 import { FONT_NAMES, loadPreviewFonts } from '../lib/fonts';
-import { C, PRESETS, R, SWATCHES, TINTS, buildPalette, isHex, lum, safeAccent, type FontKey, type ThemeCfg } from '../theme';
+import { C, PRESETS, R, SWATCHES, TINTS, buildPalette, isHex, lum, mix as mixHex, safeAccent, type FontKey, type ThemeCfg } from '../theme';
 
 const SIZES: [number, string][] = [[0.9, 'Küçük'], [1, 'Normal'], [1.12, 'Büyük'], [1.25, 'Çok büyük']];
 
@@ -140,6 +140,26 @@ export default function ThemeScreen() {
           <View style={{ flex: 1 }}><Text style={{ color: C.ink, fontWeight: '700' }}>{t('Degrade arka plan')}</Text><Text style={{ color: C.muted, fontSize: 12.5 }}>{t('Arka plan tonundan vurgu rengine geçiş')}</Text></View>
           <Switch value={!!(custom && cfg.grad)} onValueChange={(v) => toCustom({ grad: v, tint: cfg.tint || ((cfg.base || 'light') === 'dark' ? TINTS[8] : TINTS[3]) })} trackColor={{ true: C.accent }} />
         </View>
+
+        {/* degrade yoğunluğu: degradeli temalarda ve "Degrade arka plan" açıkken */}
+        {!!prev.grad && (
+          <View style={[b.box, { marginTop: 14 }]}>
+            <Text style={{ color: C.ink, fontWeight: '700' }}>{t('Degrade yoğunluğu')}</Text>
+            <Text style={{ color: C.muted, fontSize: 12.5 }}>{t('Renk geçişinin ne kadar belirgin olacağı')}</Text>
+            <View style={{ flexDirection: 'row', gap: 6, marginTop: 10 }}>
+              {[20, 40, 60, 80, 100].map((v) => {
+                const on = (cfg.gradPct ?? (custom ? 60 : 100)) === v;
+                return (
+                  <Pressable key={v} onPress={() => set({ gradPct: v })} accessibilityRole="radio" accessibilityState={{ checked: on }}
+                    style={{ flex: 1, height: 44, borderRadius: R.md, borderWidth: 2, borderColor: on ? C.accent : C.line, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' }}>
+                    <View style={StyleSheet.absoluteFill}><Swatch a={grad![0]} b2={mixHex(grad![0], (custom ? prev.accent : (PRESETS.find((x) => x.id === cfg.preset)?.grad?.[1] || grad![1])), v / 100)} size={200} radius={0} /></View>
+                    <Text style={{ fontWeight: '900', color: on ? C.accent : C.ink, fontSize: 13, backgroundColor: on ? C.surface : 'transparent', paddingHorizontal: 4, borderRadius: 6 }}>{`%${v}`}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        )}
 
         <Text style={[b.h2, { fontSize: 18, marginTop: 24 }]}>{t('Yazı tipi')}</Text>
         <View style={{ marginTop: 6 }}>
