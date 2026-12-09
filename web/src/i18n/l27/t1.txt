@@ -1,0 +1,117 @@
+@en
+0	Themes
+1	Small supporter pack
+@de
+0	Designs
+1	Kleines Unterstützerpaket
+@ru
+0	Темы
+1	Малый пакет поддержки
+@fr
+0	Thèmes
+1	Petit pack de soutien
+@es
+0	Temas
+1	Paquete de apoyo pequeño
+@it
+0	Temi
+1	Pacchetto sostenitore piccolo
+@pt
+0	Temas
+1	Pacote de apoio pequeno
+@nl
+0	Thema’s
+1	Klein supporterspakket
+@pl
+0	Motywy
+1	Mały pakiet wsparcia
+@ro
+0	Teme
+1	Pachet mic de susținere
+@el
+0	Θέματα
+1	Μικρό πακέτο υποστήριξης
+@uk
+0	Теми
+1	Малий пакет підтримки
+@bg
+0	Теми
+1	Малък пакет за подкрепа
+@az
+0	Mövzular
+1	Kiçik dəstəkçi paketi
+@ar
+0	السمات
+1	باقة دعم صغيرة
+@fa
+0	پوسته‌ها
+1	بستهٔ حمایت کوچک
+@zh
+0	主题
+1	小额支持包
+@ja
+0	テーマ
+1	小さなサポーターパック
+@ko
+0	테마
+1	소액 후원 패키지
+@ku
+0	Tema
+1	Pakêta piştgiriyê ya biçûk
+@ka
+0	თემები
+1	მცირე მხარდამჭერის პაკეტი
+@kk
+0	Тақырыптар
+1	Шағын қолдау пакеті
+@uz
+0	Mavzular
+1	Kichik qoʻllab-quvvatlash paketi
+@sq
+0	Temat
+1	Paketë e vogël mbështetjeje
+@sr
+0	Теме
+1	Мали пакет подршке
+@hr
+0	Teme
+1	Mali paket podrške
+@cs
+0	Motivy
+1	Malý balíček podpory
+@hu
+0	Témák
+1	Kis támogatói csomag
+@sv
+0	Teman
+1	Litet supporterpaket
+@no
+0	Temaer
+1	Lite støttepakke
+@da
+0	Temaer
+1	Lille støttepakke
+@fi
+0	Teemat
+1	Pieni tukijapaketti
+@he
+0	ערכות נושא
+1	חבילת תמיכה קטנה
+@hi
+0	थीम
+1	छोटा समर्थक पैकेज
+@ur
+0	تھیمز
+1	چھوٹا معاون پیکج
+@id
+0	Tema
+1	Paket pendukung kecil
+@ms
+0	Tema
+1	Pakej penyokong kecil
+@th
+0	ธีม
+1	แพ็กเกจผู้สนับสนุนขนาดเล็ก
+@vi
+0	Giao diện
+1	Gói ủng hộ nhỏ

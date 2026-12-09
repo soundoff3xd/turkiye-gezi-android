@@ -33,6 +33,7 @@ export type Route =
   | { name: 'phrases' }
   | { name: 'festivals' }
   | { name: 'help' }
+  | { name: 'settings' }
   | { name: 'emergency' }
   | { name: 'traveler'; id: string }
   | { name: 'sharedTrips' }

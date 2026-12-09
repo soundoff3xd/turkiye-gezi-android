@@ -29,6 +29,7 @@ import RecommendScreen, { CityScreen } from './src/screens/RecommendScreen';
 import FeedbackScreen, { ModScreen } from './src/screens/FeedbackScreen';
 import PrivacyScreen from './src/screens/PrivacyScreen';
 import ThemeScreen from './src/screens/ThemeScreen';
+import SettingsScreen from './src/screens/SettingsScreen';
 import PaintScreen from './src/screens/PaintScreen';
 import InboxScreen from './src/screens/InboxScreen';
 import JournalScreen, { JournalsScreen } from './src/screens/JournalScreen';
@@ -74,6 +75,7 @@ const ScreenM = React.memo(function Screen({ r }: { r: Route }) {
     case 'mod': return <ModScreen />;
     case 'privacy': return <PrivacyScreen />;
     case 'theme': return <ThemeScreen />;
+    case 'settings': return <SettingsScreen />;
     case 'paint': return <PaintScreen />;
     case 'inbox': return <InboxScreen />;
     case 'journals': return <JournalsScreen />;

@@ -37,7 +37,7 @@ export default function ThemeScreen() {
   useEffect(() => { readThemeCfg().then((c) => { setCfg(c); setStart(JSON.stringify(c)); setHexIn(c.accent || ''); }); loadPreviewFonts(); }, []);
   const sysDark = Appearance.getColorScheme() === 'dark';
   const prev = useMemo(() => (cfg ? buildPalette(cfg, sysDark).palette : null), [cfg, sysDark]);
-  if (!cfg || !prev) return <View style={{ flex: 1, backgroundColor: C.screen }}><Header onBack={pop} title={t('Görünüm')} /></View>;
+  if (!cfg || !prev) return <View style={{ flex: 1, backgroundColor: C.screen }}><Header onBack={pop} title={t('Temalar')} /></View>;
   const set = (p: Partial<ThemeCfg>) => setCfg({ ...cfg, ...p });
   const custom = cfg.preset === 'custom';
   const toCustom = (p: Partial<ThemeCfg>) => set({ preset: 'custom', base: cfg.base || (buildPalette(cfg, sysDark).dark ? 'dark' : 'light'), accent: cfg.accent || prev.accent, tint: cfg.tint, grad: cfg.grad, ...p });
@@ -57,7 +57,7 @@ export default function ThemeScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
-      <Header onBack={pop} title={t('Görünüm')} />
+      <Header onBack={pop} title={t('Temalar')} />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 40 }}>
         {/* önizleme: seçilen renklerle örnek bir yer kartı */}
         <Text style={b.boxH}>{t('Önizleme')}</Text>

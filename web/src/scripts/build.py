@@ -68,6 +68,8 @@ for k, arr in json.load(open(b + '/lang/v11_i18n.json')).items():
     ui[k] = arr
 for k, arr in json.load(open(b + '/lang/v12_i18n.json')).items():
     ui[k] = arr
+for k, arr in json.load(open(b + '/lang/v13_i18n.json')).items():
+    ui[k] = arr
 L20 = ['ku','ka','kk','uz','sq','sr','hr','cs','hu','sv','no','da','fi','he','hi','ur','id','ms','th','vi']
 _l20 = {c: json.load(open(os.path.join(os.path.dirname(b), 'l20', c + '.json'))) for c in L20}
 for k in list(ui.keys()):

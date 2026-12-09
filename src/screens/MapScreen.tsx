@@ -252,19 +252,19 @@ export default function MapScreen() {
             <Text style={s.popH}>{t('Harita stili')}</Text>
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
               {Object.entries(MAP_STYLES).map(([k, [l, , bg]]) => (
-                <Pressable key={k} onPress={() => chooseStyle(k)} style={{ width: 68, alignItems: 'center', gap: 5 }} accessibilityRole="radio" accessibilityState={{ checked: style === k }}>
+                <Pressable key={k} onPress={() => chooseStyle(k)} style={{ flex: 1, minWidth: 0, alignItems: 'center', gap: 5 }} accessibilityRole="radio" accessibilityState={{ checked: style === k }}>
                   <View style={[s.thumb, { backgroundColor: bg }, style === k && { borderWidth: 3, borderColor: C.accent }]}>
                     <View style={[s.thumbRoad, { backgroundColor: k === 'dark' ? '#4A565B' : k === 'std' ? '#F6CF8E' : '#FFFFFF' }]} />
                     <View style={[s.thumbWater, { backgroundColor: k === 'dark' ? '#1B2A30' : k === 'std' ? '#AAD3DF' : '#DDE5E8' }]} />
                   </View>
-                  <Text style={{ fontSize: 13, fontWeight: style === k ? '800' : '600', color: style === k ? C.accent : C.ink }} numberOfLines={1}>{t(l)}</Text>
+                  <Text style={{ fontSize: 13, fontWeight: style === k ? '800' : '600', color: style === k ? C.accent : C.ink }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}>{t(l)}</Text>
                 </Pressable>
               ))}
             </View>
             <Text style={[s.popH, { marginTop: 14 }]}>{t('Katmanlar')}</Text>
             {([['prov', 'İl sınırları'], ['labels', 'İl adları'], ['lakes', 'Göller']] as [keyof MapLayers, string][]).map(([k, l]) => (
               <Pressable key={k} onPress={() => flipLayer(k)} style={s.lrow} accessibilityRole="switch" accessibilityState={{ checked: lay[k] }}>
-                <Text style={{ fontSize: 15, color: C.ink, fontWeight: '600' }}>{t(l)}</Text>
+                <Text style={{ flex: 1, fontSize: 15, color: C.ink, fontWeight: '600' }} numberOfLines={1}>{t(l)}</Text>
                 <View style={[s.sw, lay[k] && { backgroundColor: C.accent }]}><View style={[s.knob, lay[k] && { alignSelf: 'flex-end' }]} /></View>
               </Pressable>
             ))}
@@ -292,12 +292,12 @@ const s = StyleSheet.create({
   resSub: { color: C.muted, fontSize: 13.5, marginTop: 2 },
   bar: { position: 'absolute', left: 12, right: 12, bottom: 12, backgroundColor: C.surface, borderRadius: R.pill, paddingHorizontal: 18, paddingVertical: 14, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', ...shadow },
   tools: { position: 'absolute', right: 14, bottom: 82, gap: 12 },
-  pop: { position: 'absolute', right: 74, bottom: 82, backgroundColor: C.surface, borderRadius: R.lg, padding: 14, borderWidth: 1, borderColor: C.line, ...shadow, elevation: 12 },
+  pop: { position: 'absolute', left: 12, right: 74, bottom: 82, backgroundColor: C.surface, borderRadius: R.lg, padding: 14, borderWidth: 1, borderColor: C.line, ...shadow, elevation: 12 },
   popH: { fontSize: 14, fontWeight: '800', color: C.muted },
   lrow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 9 },
   sw: { width: 42, height: 24, borderRadius: 12, backgroundColor: C.chipLine, padding: 3, justifyContent: 'center' },
   knob: { width: 18, height: 18, borderRadius: 9, backgroundColor: '#FFFFFF' },
-  thumb: { width: 68, height: 56, borderRadius: R.sm, overflow: 'hidden', borderWidth: 1, borderColor: C.chipLine },
+  thumb: { width: '100%', aspectRatio: 1.2, borderRadius: R.sm, overflow: 'hidden', borderWidth: 1, borderColor: C.chipLine },
   thumbRoad: { position: 'absolute', left: -6, right: -6, top: 24, height: 6, transform: [{ rotate: '-18deg' }] },
   thumbWater: { position: 'absolute', right: -10, bottom: -14, width: 40, height: 34, borderRadius: 20 },
   barTxt: { color: C.ink, fontSize: 14.5, fontWeight: '700' },
