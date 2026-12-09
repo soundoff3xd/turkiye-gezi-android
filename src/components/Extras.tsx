@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Linking, Text, View } from 'react-native';
+import { FadeImage } from './Anim';
 import { Pressable } from './Tap';
 import { useT } from '../i18n';
 import { b } from './common';
@@ -65,7 +66,7 @@ export function PlaceHero({ id, width, height, radius = 0, credit = true }: { id
   if (!ph) return null;
   return (
     <View>
-      <Image source={photoSrc(ph.url(width * 2))} style={{ width, height, borderRadius: radius, backgroundColor: C.line }} resizeMode="cover" accessibilityIgnoresInvertColors />
+      <FadeImage source={photoSrc(ph.url(width * 2))} style={{ width, height, borderRadius: radius, backgroundColor: C.line }} resizeMode="cover" accessibilityIgnoresInvertColors />
       {credit && (
         <Pressable onPress={() => Linking.openURL(ph.page).catch(() => {})} hitSlop={6} accessibilityRole="link">
           <Text style={{ color: C.muted, fontSize: 11, marginTop: 4 }} numberOfLines={1}>{`📷 ${ph.author} · ${ph.license} · Wikimedia Commons`}</Text>
@@ -79,9 +80,9 @@ export function PlaceThumb({ p, size = 56 }: { p: Place; size?: number }) {
   const ph = photoOf(p.id);
   const icon = (MARKER_IMAGES as Record<string, any>)[`cat_${p.c}`];
   return ph
-    ? <Image source={photoSrc(ph.url(size * 3))} style={{ width: size, height: size, borderRadius: R.sm, backgroundColor: C.line }} />
+    ? <FadeImage source={photoSrc(ph.url(size * 3))} style={{ width: size, height: size, borderRadius: R.sm, backgroundColor: C.line }} />
     : <View style={{ width: size, height: size, borderRadius: R.sm, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center' }}>
-        {icon ? <Image source={icon} style={{ width: size * 0.6, height: size * 0.6 }} resizeMode="contain" /> : null}
+        {icon ? <FadeImage source={icon} style={{ width: size * 0.6, height: size * 0.6 }} resizeMode="contain" /> : null}
       </View>;
 }
 

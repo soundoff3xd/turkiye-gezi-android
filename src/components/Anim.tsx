@@ -458,3 +458,14 @@ export function PageLoader({ signal }: { signal: string }) {
 export function Loader({ size = 46, style }: { size?: number; style?: StyleProp<ViewStyle> }) {
   return <View style={[{ alignSelf: 'center', marginVertical: 6 }, style]} accessibilityLabel="…" accessible><Atom size={size} /></View>;
 }
+
+/* fotoğraf yüklenince bir anda değil, yumuşakça belirir (yer tutucu zemin önce görünür) */
+export function FadeImage({ style, onLoad, ...rest }: any) {
+  const a = useRef(new Animated.Value(0)).current;
+  return (
+    <View style={[style, { overflow: 'hidden' }]}>
+      <Animated.Image {...rest} style={[StyleSheet.absoluteFill, { opacity: a }]}
+        onLoad={(e: any) => { Animated.timing(a, { toValue: 1, duration: 240, easing: EASE_OUT, useNativeDriver: true }).start(); onLoad?.(e); }} />
+    </View>
+  );
+}

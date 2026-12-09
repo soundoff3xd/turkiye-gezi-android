@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Linking, Modal, ScrollView, Share, Text, TextInput, View } from 'react-native';
-import { Loader } from './Anim';
+import { Loader, FadeImage } from './Anim';
 import { SpringModal } from './Sheet';
 import { Pressable } from './Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -364,7 +364,7 @@ export function YearScreen() {
         {!!d.journals && <Text style={{ color: '#FFFFFF', marginTop: 4, fontWeight: '700' }}>{`📔 ${t('{1} günlük notu', num(d.journals))}`}</Text>}
         {d.top && !!d.top.url && (
           <View style={{ marginTop: 12 }}>
-            <Image source={{ uri: d.top.url }} style={{ width: '100%', aspectRatio: 16 / 10, borderRadius: R.md, backgroundColor: 'rgba(255,255,255,0.2)' }} />
+            <FadeImage source={{ uri: d.top.url }} style={{ width: '100%', aspectRatio: 16 / 10, borderRadius: R.md, backgroundColor: 'rgba(255,255,255,0.2)' }} />
             <Text style={{ color: '#FFE8DC', marginTop: 4 }}>{`${t('En beğenilen fotoğrafın')} · ${d.top.n} · ♥ ${num(d.top.likes)}`}</Text>
           </View>
         )}
@@ -510,7 +510,7 @@ export function QuizScreen() {
     return (
       <Screen title={t('Neresi bu?')}>
         <Text style={{ color: C.muted, fontWeight: '700' }}>{`${t('Soru {1}/{2}', num(i + 1), num(qs.length))} · ${t('Puan {1}', num(score))}`}</Text>
-        <Image source={photoSrc(ph.url(960))} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: R.md, marginTop: 8, backgroundColor: C.line }} resizeMode="cover" />
+        <FadeImage source={photoSrc(ph.url(960))} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: R.md, marginTop: 8, backgroundColor: C.line }} resizeMode="cover" />
         <Text style={[b.fine, { marginTop: 4 }]}>{`© ${ph.author} · ${ph.license}`}</Text>
         {q.opts.map((o) => {
           const right = ans && o.id === q.p.id, wrong = ans === o.id && o.id !== q.p.id;

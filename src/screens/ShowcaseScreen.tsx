@@ -10,7 +10,7 @@ import { Avatar, Chip, Empty, b, Btn } from '../components/common';
 import { PhotoOfWeek } from '../components/Extras3';
 import { FollowFeed } from '../components/Extras5';
 import AccountMenu from '../components/AccountMenu';
-import { SkeletonGrid, useDeferred } from '../components/Anim';
+import { SkeletonGrid, useDeferred, FadeImage } from '../components/Anim';
 import { C, R } from '../theme';
 
 /* Fotoğraf vitrini: en çok beğenilen ve en yeni fotoğraflar, en çok beğeni alan fotoğrafçılar */
@@ -52,7 +52,7 @@ export default function ShowcaseScreen() {
             return (
               <View key={ph.id} style={{ width: '48.4%', backgroundColor: C.surface, borderRadius: R.md, overflow: 'hidden', borderWidth: 1, borderColor: C.line }}>
                 <Pressable onPress={() => push({ name: 'photo', id: ph.id })} accessibilityRole="imagebutton" accessibilityLabel={t('Fotoğrafı büyüt')}>
-                  <Image source={{ uri: ph.url }} style={{ width: '100%', aspectRatio: 1, backgroundColor: C.line }} />
+                  <FadeImage source={{ uri: ph.url }} style={{ width: '100%', aspectRatio: 1, backgroundColor: C.line }} />
                   {sort === 'top' && i < 3 && (
                     <View style={{ position: 'absolute', top: 8, left: 8, backgroundColor: C.accent, borderRadius: R.pill, paddingHorizontal: 9, paddingVertical: 3 }}>
                       <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 12 }}>{`#${i + 1}`}</Text>

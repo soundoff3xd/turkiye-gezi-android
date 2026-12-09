@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Image, ScrollView, Text, View } from 'react-native';
+import { FadeImage } from '../components/Anim';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../i18n';
 import { useStore, type Suggestion } from '../lib/store';
@@ -59,7 +60,7 @@ export default function PendingScreen() {
                 </View>
               </View>
               <Text style={{ color: C.ink, marginTop: 8, lineHeight: 21 }}>{g.d}</Text>
-              {!!g.photo && <Image source={{ uri: g.photo }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: R.sm, marginTop: 10, backgroundColor: C.line }} />}
+              {!!g.photo && <FadeImage source={{ uri: g.photo }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: R.sm, marginTop: 10, backgroundColor: C.line }} />}
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 10 }}>
                 <Text style={{ fontWeight: '800', color: color(g.state) }}>{t(STATUS_TXT[g.state])}</Text>
                 <Text style={{ color: C.muted }}>{g.bad ? t('{1}/{2} onay · {3} bildirim', num(g.ok), num(NEED), num(g.bad)) : t('{1}/{2} onay', num(g.ok), num(NEED))}</Text>

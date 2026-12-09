@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, KeyboardAvoidingView, Modal, Platform, ScrollView, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
-import { Loader } from '../components/Anim';
+import { Loader, FadeImage } from '../components/Anim';
 import { SpringModal } from '../components/Sheet';
 import { Pressable } from '../components/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -150,7 +150,7 @@ export default function JournalScreen({ id }: { id: string }) {
                     </Pressable>
                   )}
                   {!!e.note && <Text style={{ color: C.ink, marginTop: p ? 8 : 0, lineHeight: 21 }}>{e.note}</Text>}
-                  {!!img && <Image source={{ uri: img }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: R.sm, marginTop: 8, backgroundColor: C.line }} />}
+                  {!!img && <FadeImage source={{ uri: img }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: R.sm, marginTop: 8, backgroundColor: C.line }} />}
                   {own && <Pressable onPress={() => del(e)} hitSlop={8} style={{ alignSelf: 'flex-end', marginTop: 6 }} accessibilityRole="button"><Text style={{ color: C.muted, fontSize: 12.5 }}>{t('Sil')}</Text></Pressable>}
                 </View>
               );
@@ -226,7 +226,7 @@ function AddEntry({ open, journalId, onClose, onDone }: { open: boolean; journal
             <TextInput value={day} onChangeText={setDay} maxLength={10} keyboardType="numbers-and-punctuation" style={[s.input, !okDay && { borderColor: C.danger }]} />
             <Text style={[b.boxH, { marginTop: 12 }]}>{t('Not')}</Text>
             <TextInput value={note} onChangeText={setNote} multiline maxLength={1000} textAlignVertical="top" placeholder={t('Neler yaşadın? Ne yedin, kimle tanıştın?')} placeholderTextColor={C.muted} style={[s.input, { minHeight: 90, paddingTop: 10 }]} />
-            {img ? <Image source={{ uri: img.uri }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: R.sm, marginTop: 10 }} /> : null}
+            {img ? <FadeImage source={{ uri: img.uri }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: R.sm, marginTop: 10 }} /> : null}
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
               <Btn small label={`📷 ${t('Fotoğraf çek')}`} onPress={() => pickImage('camera').then((r) => r && setImg(r)).catch((e) => toast(trError(e)))} style={{ flex: 1 }} />
               <Btn small label={`🖼 ${t('Galeriden seç')}`} onPress={() => pickImage('library').then((r) => r && setImg(r)).catch((e) => toast(trError(e)))} style={{ flex: 1 }} />

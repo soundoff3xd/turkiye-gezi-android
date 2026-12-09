@@ -16,7 +16,7 @@ import { QATab, VisitorInfoBox } from '../components/Extras3';
 import { HoursBox, MosqueBox } from '../components/Extras4';
 import { AddToShared, BlueFlagBox, PhotoSpotBox } from '../components/Extras5';
 import { Dishes, MuseumBox, NearbyFood, PlaceHero, SeasonBox } from '../components/Extras';
-import { SkeletonPage, useDeferred } from '../components/Anim';
+import { SkeletonPage, useDeferred, FadeImage } from '../components/Anim';
 import { DoubleTapHeart, TabsBar, flyTo } from '../components/Fx';
 import { peekOrigin } from '../components/Tap';
 import { photoOf } from '../data/photos';
@@ -136,7 +136,7 @@ export default function PlaceScreen({ id, initialTab = 'ov' }: { id: string; ini
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 14 }}>
               {media.map((x) => (
                 <Pressable key={x.id} onPress={() => push({ name: 'photo', id: 'pp' + x.id })} style={{ width: '49%' }} accessibilityRole="imagebutton" accessibilityLabel={t('Fotoğrafı büyüt')}>
-                  <Image source={{ uri: x.photo as string }} style={{ width: '100%', aspectRatio: 1, borderRadius: R.sm, backgroundColor: C.line }} />
+                  <FadeImage source={{ uri: x.photo as string }} style={{ width: '100%', aspectRatio: 1, borderRadius: R.sm, backgroundColor: C.line }} />
                 </Pressable>
               ))}
             </View>

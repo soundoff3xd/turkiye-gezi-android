@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Linking, ScrollView, Text, TextInput, View } from 'react-native';
+import { FadeImage } from './Anim';
 import { Pressable } from './Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../i18n';
@@ -170,7 +171,7 @@ export function PhotoOfWeek() {
   const p = byId(ph.pid);
   return (
     <Pressable onPress={() => push({ name: 'photo', id: ph.id })} accessibilityRole="imagebutton" style={{ marginTop: 14, borderRadius: R.lg, overflow: 'hidden', backgroundColor: C.surface, borderWidth: 1, borderColor: C.line }}>
-      <Image source={{ uri: ph.url }} style={{ width: '100%', aspectRatio: 4 / 3, backgroundColor: C.line }} />
+      <FadeImage source={{ uri: ph.url }} style={{ width: '100%', aspectRatio: 4 / 3, backgroundColor: C.line }} />
       <View style={{ position: 'absolute', top: 10, left: 10, backgroundColor: C.accent, borderRadius: R.pill, paddingHorizontal: 10, paddingVertical: 4 }}>
         <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 12.5 }}>{`🏆 ${t('Haftanın fotoğrafı')}`}</Text>
       </View>

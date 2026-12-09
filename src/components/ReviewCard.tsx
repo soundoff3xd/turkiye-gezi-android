@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Image, Text, TextInput, View } from 'react-native';
+import { FadeImage } from './Anim';
 import { Pressable } from './Tap';
 import { useT } from '../i18n';
 import { useStore, type Review } from '../lib/store';
@@ -56,7 +57,7 @@ export default function ReviewCard({ x, showPlace }: { x: Review; showPlace?: bo
       {!!x.text && <TranslateLink text={x.text} />}
       {!!x.photo && (
         <Pressable onPress={() => push({ name: 'photo', id: 'pp' + x.id })} accessibilityRole="imagebutton" accessibilityLabel={t('Fotoğrafı büyüt')}>
-          <Image source={{ uri: x.photo }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: R.sm, marginTop: 10, backgroundColor: C.line }} resizeMode="cover" />
+          <FadeImage source={{ uri: x.photo }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: R.sm, marginTop: 10, backgroundColor: C.line }} resizeMode="cover" />
         </Pressable>
       )}
       <View style={{ flexDirection: 'row', gap: 18, marginTop: 10, flexWrap: 'wrap' }}>

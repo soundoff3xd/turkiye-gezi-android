@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image, Pressable as RNPressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { FadeImage } from './Anim';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable, reduceMotion } from './Tap';
@@ -131,7 +132,7 @@ function Card({ p, i, x, onPress }: { p: Place; i: number; x: InstanceType<typeo
       { scale: x.interpolate({ inputRange: r, outputRange: [0.8, 0.88, 1, 0.88, 0.8], extrapolate: 'clamp' }) },
     ] }}>
       <Pressable onPress={onPress} onLongPress={() => showPreview(p.id)} delayLongPress={380} style={{ flex: 1, borderRadius: 22, overflow: 'hidden', backgroundColor: C.line }} accessibilityRole="button" accessibilityLabel={p.n}>
-        <Image source={photoSrc(ph.url(330))} style={StyleSheet.absoluteFill} resizeMode="cover" />
+        <FadeImage source={photoSrc(ph.url(330))} style={StyleSheet.absoluteFill} resizeMode="cover" />
         <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none">
           <Defs><LinearGradient id={`cg${i}`} x1="0" y1="0" x2="0" y2="1"><Stop offset="0.5" stopColor="#000" stopOpacity={0} /><Stop offset="1" stopColor="#000" stopOpacity={0.7} /></LinearGradient></Defs>
           <Rect x="0" y="0" width="100%" height="100%" fill={`url(#cg${i})`} />
@@ -367,7 +368,7 @@ export function CityHero({ il }: { il: string }) {
   return (
     <View style={{ marginHorizontal: -16, marginTop: -16, marginBottom: 8 }}>
       <View style={{ height: H, overflow: 'hidden', backgroundColor: C.line }}>
-        {hero && <Image source={photoSrc(photoOf(hero.id)!.url(width * 2))} style={StyleSheet.absoluteFill} resizeMode="cover" />}
+        {hero && <FadeImage source={photoSrc(photoOf(hero.id)!.url(width * 2))} style={StyleSheet.absoluteFill} resizeMode="cover" />}
         <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none">
           <Defs><LinearGradient id="ch" x1="0" y1="0" x2="0" y2="1"><Stop offset="0.35" stopColor={C.bg} stopOpacity={0} /><Stop offset="1" stopColor={C.bg} stopOpacity={1} /></LinearGradient></Defs>
           <Rect x="0" y="0" width="100%" height="100%" fill="url(#ch)" />
@@ -398,7 +399,7 @@ export function CityHero({ il }: { il: string }) {
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingHorizontal: 16 }}>
           {top.map((p) => (
             <Pressable key={p.id} onPress={() => push({ name: 'place', id: p.id })} onLongPress={() => showPreview(p.id)} delayLongPress={380} style={{ width: 132, height: 168, borderRadius: R.lg, overflow: 'hidden', backgroundColor: C.line }} accessibilityRole="button" accessibilityLabel={p.n}>
-              <Image source={photoSrc(photoOf(p.id)!.url(330))} style={StyleSheet.absoluteFill} resizeMode="cover" />
+              <FadeImage source={photoSrc(photoOf(p.id)!.url(330))} style={StyleSheet.absoluteFill} resizeMode="cover" />
               <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: 8, backgroundColor: 'rgba(0,0,0,0.45)' }}>
                 <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 13 }} numberOfLines={2}>{`${visited.has(p.id) ? '✓ ' : ''}${p.n}`}</Text>
               </View>
