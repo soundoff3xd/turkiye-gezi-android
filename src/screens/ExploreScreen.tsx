@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { FlatList, ScrollView, Text, TextInput, View } from 'react-native';
+import { Pressable } from '../components/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../i18n';
 import { useStore } from '../lib/store';
@@ -105,21 +106,21 @@ export default function ExploreScreen() {
       </View>
 
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-        <Pressable onPress={() => push({ name: 'recommend' })} style={{ flex: 1.3, backgroundColor: C.solid, borderRadius: R.md, padding: 12 }} accessibilityRole="button">
+        <Pressable onPress={() => push({ name: 'recommend' })} style={{ flex: 1, minHeight: 92, backgroundColor: C.solid, borderRadius: R.md, padding: 12 }} accessibilityRole="button">
           <Text style={{ color: '#FFFFFF', fontWeight: '800', fontSize: 15.5 }}>{`🧭 ${t('Nereye gitmeliyim?')}`}</Text>
           <Text style={{ color: C.solidSub, fontSize: 12.5, marginTop: 2 }}>{t('İlgine göre şehir ve gezi planı öner')}</Text>
         </Pressable>
-        <Pressable onPress={() => push({ name: 'trip' })} style={{ flex: 1, backgroundColor: C.surface, borderRadius: R.md, padding: 12, borderWidth: 1, borderColor: C.line }} accessibilityRole="button">
+        <Pressable onPress={() => push({ name: 'trip' })} style={{ flex: 1, minHeight: 92, backgroundColor: C.surface, borderRadius: R.md, padding: 12, borderWidth: 1, borderColor: C.line }} accessibilityRole="button">
           <Text style={{ color: C.ink, fontWeight: '800' }}>{`🧳 ${t('Gezi listem')}`}</Text>
           <Text style={{ color: C.muted, fontSize: 12.5, marginTop: 2 }}>{t('{1} durak', num(trip.ids.length))}</Text>
         </Pressable>
       </View>
       <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
-        <Pressable onPress={() => push({ name: 'suggest' })} style={{ flex: 1, backgroundColor: C.accent, borderRadius: R.md, padding: 12 }} accessibilityRole="button">
+        <Pressable onPress={() => push({ name: 'suggest' })} style={{ flex: 1, minHeight: 92, backgroundColor: C.accent, borderRadius: R.md, padding: 12 }} accessibilityRole="button">
           <Text style={{ color: '#FFFFFF', fontWeight: '800' }}>{`＋ ${t('Yer öner')}`}</Text>
           <Text style={{ color: '#FBE3DD', fontSize: 12.5, marginTop: 2 }}>{t('Uygulamada olmayan bir yeri ekle')}</Text>
         </Pressable>
-        <Pressable onPress={() => push({ name: 'pending' })} style={{ flex: 1, backgroundColor: C.surface, borderRadius: R.md, padding: 12, borderWidth: 1, borderColor: C.line }} accessibilityRole="button">
+        <Pressable onPress={() => push({ name: 'pending' })} style={{ flex: 1, minHeight: 92, backgroundColor: C.surface, borderRadius: R.md, padding: 12, borderWidth: 1, borderColor: C.line }} accessibilityRole="button">
           <Text style={{ color: C.ink, fontWeight: '800' }}>{t('Onay bekleyenler ({1})', num(waiting))}</Text>
           <Text style={{ color: C.muted, fontSize: 12.5, marginTop: 2 }}>{t('Önerileri doğrula')}</Text>
         </Pressable>

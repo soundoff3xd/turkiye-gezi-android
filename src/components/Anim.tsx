@@ -369,7 +369,7 @@ export function PageLoader({ signal }: { signal: string }) {
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
       <Animated.View style={{ opacity: a, transform: [{ scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] }) }] }}>
-        <Atom size={72} />
+        <Atom size={112} />
       </Animated.View>
     </View>
   );

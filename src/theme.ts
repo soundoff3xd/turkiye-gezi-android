@@ -4,13 +4,13 @@ const LIGHT = {
   bg: '#FBF8F1', surface: '#FFFFFF', ink: '#14313A', muted: '#4F6168', line: '#E6DFCF', chipLine: '#D9D2C2',
   accent: '#B8321F', onAccent: '#FFFFFF', soft: '#F3E3DD', star: '#B7791F', ok: '#2F6B3F', danger: '#B8321F',
   accentRgb: '184,50,31', solid: '#14313A', solidSub: '#D6E0E3', link: '#1F6FEB', scrim: 'rgba(0,0,0,.45)',
-  screen: '#FBF8F1', grad: '' as string,
+  screen: '#FBF8F1', grad: '' as string, bar: '#FFFFFF',
 };
 const DARK: typeof LIGHT = {
   bg: '#11191C', surface: '#1A2428', ink: '#E6EDEF', muted: '#9AACB2', line: '#283438', chipLine: '#35444A',
   accent: '#E2573F', onAccent: '#FFFFFF', soft: '#3B2622', star: '#E2A548', ok: '#5DB075', danger: '#E2573F',
   accentRgb: '226,87,63', solid: '#2C4851', solidSub: '#B9CBD1', link: '#5B9BFF', scrim: 'rgba(0,0,0,.6)',
-  screen: '#11191C', grad: '',
+  screen: '#11191C', grad: '', bar: '#1A2428',
 };
 export type ThemeMode = 'system' | 'light' | 'dark';
 export type FontKey = 'system' | 'nunito' | 'lora' | 'montserrat' | 'comfortaa';
@@ -77,6 +77,8 @@ export function buildPalette(cfg: ThemeCfg, systemDark: boolean) {
     if (!dark && lum(mid) < 0.55) Object.assign(P, { ink: '#0B1B22', muted: '#2E4148' });
   }
   if (dark && custom) P.solid = mix(P.bg, P.accent, 0.3);
+  // alt sekme çubuğu: degrade temalarda degradenin alt rengine uyar (gri kalmasın)
+  P.bar = grad ? (dark ? rgba(mix(grad[1], '#000000', 0.45), 0.94) : rgba(mix(grad[1], '#FFFFFF', 0.55), 0.95)) : P.surface;
   return { palette: P, dark };
 }
 

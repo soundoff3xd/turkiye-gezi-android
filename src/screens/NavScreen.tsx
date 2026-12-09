@@ -187,6 +187,8 @@ export default function NavScreen({ stops: initStops, mode, avoid = [] }: { stop
 
   return (
     <View style={{ flex: 1, backgroundColor: '#E9E5DC' }}>
+      {/* haritaya dokunulduğu an takip bırakılır: kamera her saniye kullanıcıyı ortalamaya çalışıp sürüklemeyi geri almasın */}
+      <View style={StyleSheet.absoluteFill} onTouchStart={() => { if (follow) setFollow(false); }}>
       <Map style={StyleSheet.absoluteFill} mapStyle={MAP_STYLE} compass={false} logo={false} touchPitch={false}
         onRegionWillChange={(e: any) => { if (e?.nativeEvent?.userInteraction || e?.nativeEvent?.isUserInteraction) setFollow(false); }}>
         <Camera ref={cam} initialViewState={stops[0] ? { center: [stops[0].lng, stops[0].lat], zoom: 13 } : undefined} />
@@ -200,6 +202,7 @@ export default function NavScreen({ stops: initStops, mode, avoid = [] }: { stop
           <Layer type="symbol" id="nav-num" layout={{ 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-allow-overlap': true }} paint={{ 'text-color': '#FFFFFF' }} />
         </GeoJSONSource>
       </Map>
+      </View>
 
       {/* üst: sıradaki manevra */}
       <View style={[s.banner, { top: insets.top + 8 }]} accessibilityLiveRegion="polite">

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Image, Linking, Pressable, Text, View } from 'react-native';
+import { Image, Linking, Text, View } from 'react-native';
+import { Pressable } from './Tap';
 import { useT } from '../i18n';
 import { b } from './common';
 import { bestMonths, inSeason, monthsText } from '../lib/season';
@@ -112,8 +113,8 @@ export function WeatherPicks() {
       <Text style={b.boxH}>{`${ic} ${num(Math.round(w.t))}° · ${t('Bugün için öneriler')}`}</Text>
       <Text style={{ color: C.ink, fontWeight: '700' }}>{t(WX_TEXT[mode!])}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 10 }}>
-        {picks.map(({ p, km }) => (
-          <Pressable key={p.id} onPress={() => push({ name: 'place', id: p.id })} style={{ width: '22%', minWidth: 72 }} accessibilityRole="button">
+        {picks.slice(0, picks.length >= 9 ? 9 : picks.length >= 6 ? 6 : 3).map(({ p, km }) => (
+          <Pressable key={p.id} onPress={() => push({ name: 'place', id: p.id })} style={{ width: '31%', flexGrow: 1 }} accessibilityRole="button">
             <PlaceThumb p={p} size={72} />
             <Text style={{ color: C.ink, fontSize: 12, fontWeight: '700', marginTop: 4 }} numberOfLines={2}>{p.n}</Text>
             <Text style={{ color: C.muted, fontSize: 11 }}>{`${num(Math.max(1, Math.round(km)))} km`}</Text>
