@@ -1,8 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Modal, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
-import { Pressable } from '../components/Tap';
+import { ActivityIndicator, Animated, Linking, Modal, ScrollView, Share, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
+import { Pressable, reduceMotion } from '../components/Tap';
+import { Sheet } from '../components/Sheet';
+import { Pop, PulseRing } from '../components/Fx';
+import { Atom } from '../components/Anim';
+import { feel } from '../lib/feel';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Camera, GeoJSONSource, Layer, Map, type CameraRef } from '@maplibre/maplibre-react-native';
+import { Camera, GeoJSONSource, Layer, Map, Marker, type CameraRef } from '@maplibre/maplibre-react-native';
 import { useT } from '../i18n';
 import { useStore } from '../lib/store';
 import { fmtDist, useLocation } from '../lib/location';
@@ -36,6 +40,7 @@ export const clock = (d: Date, lang: string) => {
 export default function RouteScreen({ id, ids, stops: initStops, mode: initMode, avoid: initAvoid }: { id?: string; ids?: string[]; stops?: Stop[]; mode?: string; avoid?: string[] }) {
   const { t, num, lang } = useT();
   const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   const toast = useToast();
   const { byId, places } = useStore();
   const { pos, request } = useLocation();
@@ -84,13 +89,20 @@ export default function RouteScreen({ id, ids, stops: initStops, mode: initMode,
         setRoute(r); setState('idle'); setAlong(null);
         const cs = r.geometry.coordinates as [number, number][];
         const xs = cs.map((c) => c[0]), ys = cs.map((c) => c[1]);
-        cam.current?.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: { top: 40, right: 40, bottom: 40, left: 40 }, duration: 600 });
+        cam.current?.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: { top: insets.top + 80, right: 40, bottom: height * 0.52, left: 40 }, duration: 700 });
       }).catch((e) => { if (live) { setState('error'); setErr(t(routeErrorText(e instanceof RouteError ? e.code : 'network'))); } });
     }, 350);
     return () => { live = false; clearTimeout(h); };
   }, [coords, mode, lang, noLoc, avoidKey]); // eslint-disable-line
 
   const track = useMemo(() => (route ? prepTrack(route.geometry) : null), [route]);
+  // rota çizilerek belirir: ~0,7 sn içinde baştan sona uzar (animasyon azaltıldıysa hemen tamamı)
+  const [drawK, setDrawK] = useState(1);
+  useEffect(() => {
+    if (!route || reduceMotion()) { setDrawK(1); return; }
+    setDrawK(0); let k = 0; const id = setInterval(() => { k += 1 / 22; setDrawK(Math.min(1, k)); if (k >= 1) clearInterval(id); }, 32);
+    return () => clearInterval(id);
+  }, [route]);
 
   // her durağa varış saati (durakta kalma süreleri eklenerek)
   const times = useMemo(() => {
@@ -144,6 +156,11 @@ export default function RouteScreen({ id, ids, stops: initStops, mode: initMode,
   }
 
   const line = useMemo<GeoJSON.FeatureCollection>(() => ({ type: 'FeatureCollection', features: route ? [{ type: 'Feature', properties: {}, geometry: route.geometry }] : [] }), [route]);
+  const drawn = useMemo<GeoJSON.FeatureCollection>(() => {
+    if (!route || drawK >= 1) return line;
+    const cs = route.geometry.coordinates as [number, number][], n = Math.max(2, Math.ceil(cs.length * (1 - Math.pow(1 - drawK, 3))));
+    return { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: cs.slice(0, n) } }] } as GeoJSON.FeatureCollection;
+  }, [route, drawK, line]);
   const ends = useMemo<GeoJSON.FeatureCollection>(() => ({
     type: 'FeatureCollection',
     features: [
@@ -161,43 +178,64 @@ export default function RouteScreen({ id, ids, stops: initStops, mode: initMode,
 
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
-      <Header onBack={pop} title={multi ? `${t('Yol tarifi')} · ${t('{1} durak', num(stops.length))}` : `${t('Yol tarifi')} · ${last.n}`}
-        right={<Pressable onPress={share} hitSlop={8} accessibilityRole="button" accessibilityLabel={t('Rotayı paylaş')}><Text style={{ fontSize: 20, paddingHorizontal: 8 }}>↗</Text></Pressable>} />
-      <View style={{ height: '36%' }}>
-        <Map style={{ flex: 1 }} mapStyle={MAP_STYLE} touchRotate={false} touchPitch={false} compass={false} logo={false}>
-          <Camera ref={cam} initialViewState={xs.length > 1 ? { bounds: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], padding: { top: 40, right: 40, bottom: 40, left: 40 } } : { center: [last.lng, last.lat], zoom: 12 }} />
-          <GeoJSONSource id="route" data={line}>
-            <Layer type="line" id="route-casing" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': '#FFFFFF', 'line-width': 8 }} />
-            <Layer type="line" id="route-line" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': '#1F6FEB', 'line-width': 5 }} />
-          </GeoJSONSource>
-          <GeoJSONSource id="ends" data={ends}>
-            <Layer type="circle" id="ends-dot" paint={{ 'circle-radius': ['match', ['get', 'k'], 'a', 5, multi ? 11 : 9], 'circle-stroke-width': ['match', ['get', 'k'], 'a', 2, 3], 'circle-stroke-color': '#FFFFFF', 'circle-color': ['match', ['get', 'k'], 'o', '#1F6FEB', 'm', '#7A4FD0', 'a', '#E08A00', C.accent] }} />
-            <Layer type="symbol" id="ends-num" layout={{ 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-allow-overlap': true }} paint={{ 'text-color': '#FFFFFF' }} />
-          </GeoJSONSource>
-        </Map>
+      {/* tam ekran harita; rota çizilerek belirir */}
+      <Map style={StyleSheet.absoluteFill} mapStyle={MAP_STYLE} touchRotate={false} touchPitch={false} compass={false} logo={false}>
+        <Camera ref={cam} initialViewState={xs.length > 1 ? { bounds: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], padding: { top: insets.top + 70, right: 40, bottom: height * 0.5, left: 40 } } : { center: [last.lng, last.lat], zoom: 12 }} />
+        <GeoJSONSource id="route" data={drawn}>
+          <Layer type="line" id="route-glow" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': '#1F6FEB', 'line-width': 16, 'line-opacity': 0.18, 'line-blur': 4 }} />
+          <Layer type="line" id="route-casing" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': '#FFFFFF', 'line-width': 9 }} />
+          <Layer type="line" id="route-line" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': '#1F6FEB', 'line-width': 5.5 }} />
+        </GeoJSONSource>
+        <GeoJSONSource id="ends" data={ends}>
+          <Layer type="circle" id="ends-dot" paint={{ 'circle-radius': ['match', ['get', 'k'], 'a', 5, multi ? 11 : 9], 'circle-stroke-width': ['match', ['get', 'k'], 'a', 2, 3], 'circle-stroke-color': '#FFFFFF', 'circle-color': ['match', ['get', 'k'], 'o', '#1F6FEB', 'm', '#7A4FD0', 'a', '#E08A00', C.accent] }} />
+          <Layer type="symbol" id="ends-num" layout={{ 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-allow-overlap': true }} paint={{ 'text-color': '#FFFFFF' }} />
+        </GeoJSONSource>
+        {origin && <Marker id="route-me" lngLat={[origin.lng, origin.lat]} anchor="center"><PulseRing color="#1F6FEB" size={20} /></Marker>}
+        <Marker id="route-dest" key={`${last.lng},${last.lat}`} lngLat={[last.lng, last.lat]} anchor="center"><PulseRing color={C.accent} size={26} rings={1} period={2400} /></Marker>
+      </Map>
+      {/* üstte yüzen düğmeler */}
+      <View style={[s.floatTop, { top: insets.top + 8 }]} pointerEvents="box-none">
+        <Pressable onPress={pop} style={s.fab} accessibilityRole="button" accessibilityLabel={t('Geri')}><Text style={s.fabT}>‹</Text></Pressable>
+        <Pop origin="t" style={s.titlePill}>
+          <Text style={{ color: C.ink, fontWeight: '800' }} numberOfLines={1}>{multi ? `${t('Yol tarifi')} · ${t('{1} durak', num(stops.length))}` : last.n}</Text>
+        </Pop>
+        <Pressable onPress={share} style={s.fab} accessibilityRole="button" accessibilityLabel={t('Rotayı paylaş')}><Text style={[s.fabT, { fontSize: 19 }]}>↗</Text></Pressable>
       </View>
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }} keyboardShouldPersistTaps="handled">
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-          {MODES.map(([k, icon, label]) => <Chip key={k} label={`${icon} ${t(label)}`} on={mode === k} onPress={() => (k === 'transit' ? Linking.openURL(gmaps('transit')) : setMode(k))} />)}
-        </View>
+      <Sheet snaps={[Math.round(208 + insets.bottom), Math.round(height * 0.5), Math.round(height * 0.88)]} initial={1}
+        header={
+          <View style={{ paddingHorizontal: 16 }}>
+            <ModeSeg mode={mode} onPick={(k) => (k === 'transit' ? Linking.openURL(gmaps('transit')) : setMode(k))} />
+            <View style={{ minHeight: 64, marginTop: 12, justifyContent: 'center' }}>
+              {state === 'loading' ? (
+                <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center' }}><Atom size={44} /><Text style={{ color: C.muted, fontWeight: '700' }}>{t('Rota hesaplanıyor…')}</Text></View>
+              ) : route && state === 'idle' ? (
+                <Pop key={`${route.duration}-${mode}`} origin="b" from={0.94}>
+                  <Text style={{ fontSize: 30, fontWeight: '900', color: C.ok, letterSpacing: -0.5 }}>{fmtDur(route.duration, t, num)}</Text>
+                  <Text style={{ color: C.muted, fontSize: 15 }} numberOfLines={1}>
+                    {`${fmtDist(route.distance, num)}${origin ? ` · ${t('Varış {1}', clock(new Date(arrive), lang))}` : ''}${totalStay ? ` · ${t('{1} mola dahil', fmtDur(totalStay * 60, t, num))}` : ''}`}
+                  </Text>
+                </Pop>
+              ) : state === 'error' ? (
+                <Text style={{ color: C.danger, lineHeight: 21, fontWeight: '700' }} numberOfLines={3}>{err}</Text>
+              ) : null}
+            </View>
+          </View>
+        }
+        footer={
+          <View style={[s.foot, { paddingBottom: insets.bottom + 12 }]}>
+            <Btn kind="pri" label={`▶ ${t('Navigasyonu başlat')}`} disabled={!canNav} onPress={() => push({ name: 'nav', stops, mode, avoid: mode === 'driving-car' ? avoid : [] })} style={{ flex: 1 }} />
+            <Pressable onPress={() => Linking.openURL(gmaps(mode))} style={s.gbtn} accessibilityRole="button" accessibilityLabel={t('Google Haritalar’da aç')}><Text style={{ fontSize: 18 }}>🌐</Text></Pressable>
+          </View>
+        }>
+      <View style={{ paddingHorizontal: 16, paddingTop: 4 }}>
         {mode === 'driving-car' && (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
             {AVOIDS.map(([k, label]) => <Chip key={k} label={`${avoid.includes(k) ? '✓ ' : ''}${t(label)}`} on={avoid.includes(k)} onPress={() => setAvoid((a) => (a.includes(k) ? a.filter((x) => x !== k) : [...a, k]))} />)}
           </View>
         )}
-
-        {state === 'loading' && <View style={{ flexDirection: 'row', gap: 10, alignItems: 'center', marginTop: 18 }}><ActivityIndicator color={C.accent} /><Text style={{ color: C.muted }}>{t('Rota hesaplanıyor…')}</Text></View>}
-        {state === 'error' && <View style={[b.box, { borderColor: C.danger }]}><Text style={{ color: C.ink, lineHeight: 21 }}>{err}</Text>{avoid.length > 0 && <Text style={[b.fine, { marginTop: 6 }]}>{t('Kaçınma seçeneklerini kapatıp tekrar dene.')}</Text>}</View>}
+        {state === 'error' && avoid.length > 0 && <Text style={[b.fine, { marginTop: 6 }]}>{t('Kaçınma seçeneklerini kapatıp tekrar dene.')}</Text>}
         {noLoc && <Text style={b.fine}>{t('Konumun alınamadığı için rota ilk duraktan başlıyor.')}</Text>}
-
-        {route && state === 'idle' && (
-          <View style={{ marginTop: 16 }}>
-            <Text style={{ fontSize: 26, fontWeight: '800', color: C.ink }}>{fmtDur(route.duration, t, num)}</Text>
-            <Text style={{ color: C.muted, fontSize: 15 }}>
-              {`${fmtDist(route.distance, num)}${origin ? ` · ${t('Varış {1}', clock(new Date(arrive), lang))}` : ''}${totalStay ? ` · ${t('{1} mola dahil', fmtDur(totalStay * 60, t, num))}` : ''}`}
-            </Text>
-          </View>
-        )}
+        {!origin && <Text style={b.fine}>{t('Navigasyon için konum izni gerekiyor.')}</Text>}
 
         {/* duraklar */}
         <Text style={[b.h2, { fontSize: 18, marginTop: 18 }]}>{t('Duraklar')}</Text>
@@ -209,7 +247,7 @@ export default function RouteScreen({ id, ids, stops: initStops, mode: initMode,
         {stops.map((p, i) => {
           const tm = times[i];
           return (
-            <View key={stopKey(p)} style={s.stopRow}>
+            <Pop key={stopKey(p)} origin="l" from={0.96}><View style={s.stopRow}>
               <Text style={[s.num, !p.id && { backgroundColor: '#7A4FD0' }]}>{p.id ? i + 1 : kindIcon(p.k)}</Text>
               <View style={{ flex: 1 }}>
                 <Pressable onPress={() => p.id && push({ name: 'place', id: p.id })} disabled={!p.id}>
@@ -225,7 +263,7 @@ export default function RouteScreen({ id, ids, stops: initStops, mode: initMode,
               <Pressable onPress={() => move(i, -1)} disabled={i === 0} style={s.mini} hitSlop={4} accessibilityLabel={t('Yukarı taşı')}><Text style={[s.miniT, i === 0 && { opacity: 0.25 }]}>↑</Text></Pressable>
               <Pressable onPress={() => move(i, 1)} disabled={i === stops.length - 1} style={s.mini} hitSlop={4} accessibilityLabel={t('Aşağı taşı')}><Text style={[s.miniT, i === stops.length - 1 && { opacity: 0.25 }]}>↓</Text></Pressable>
               <Pressable onPress={() => remove(i)} style={s.mini} hitSlop={4} accessibilityLabel={t('Durağı kaldır')}><Text style={[s.miniT, { color: C.danger }]}>✕</Text></Pressable>
-            </View>
+            </View></Pop>
           );
         })}
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
@@ -233,8 +271,6 @@ export default function RouteScreen({ id, ids, stops: initStops, mode: initMode,
           <Btn small label={`⇅ ${t('En kısa sıra')}`} onPress={reorder} disabled={stops.length < 2} style={{ flex: 1 }} />
         </View>
 
-        <Btn kind="pri" label={`▶ ${t('Navigasyonu başlat')}`} disabled={!canNav} onPress={() => push({ name: 'nav', stops, mode, avoid: mode === 'driving-car' ? avoid : [] })} style={{ marginTop: 16 }} />
-        <Text style={b.fine}>{origin ? t('Sesli yönlendirmeli canlı navigasyon uygulamanın içinde açılır.') : t('Navigasyon için konum izni gerekiyor.')}</Text>
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 10 }}>
           <Btn label={t('Google Haritalar’da aç')} onPress={() => Linking.openURL(gmaps(mode))} style={{ flex: 1 }} small />
           <Btn label={`↗ ${t('Paylaş')}`} onPress={share} style={{ flex: 1 }} small />
@@ -302,8 +338,30 @@ export default function RouteScreen({ id, ids, stops: initStops, mode: initMode,
             <Text style={b.fine}>© openrouteservice.org · © OpenStreetMap</Text>
           </View>
         )}
-      </ScrollView>
+      </View>
+      </Sheet>
       <AddStop open={adding} onClose={() => setAdding(false)} onPick={(st) => { insert({ ...st, stay: 45 }); setAdding(false); }} skip={new Set(stops.map((x) => x.id || ''))} />
+    </View>
+  );
+}
+
+/* ulaşım seçici: seçili seçeneğin altında yaylanarak kayan zemin (PS5 üst seçicisi gibi) */
+function ModeSeg({ mode, onPick }: { mode: Mode; onPick: (m: Mode) => void }) {
+  const { t } = useT();
+  const [w, setW] = useState(0);
+  const i = Math.max(0, MODES.findIndex((m) => m[0] === mode));
+  const x = useRef(new Animated.Value(i)).current;
+  useEffect(() => { Animated.spring(x, { toValue: i, stiffness: 420, damping: 26, mass: 1, useNativeDriver: true }).start(); }, [i, x]);
+  const cw = w / MODES.length;
+  return (
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={s.seg} accessibilityRole="tablist">
+      {w > 0 && <Animated.View style={[s.segOn, { width: cw - 6, transform: [{ translateX: Animated.add(3, Animated.multiply(x, cw)) }] }]} />}
+      {MODES.map(([k, icon, label], j) => (
+        <Pressable key={k} scale={false} onPress={() => { if (k !== mode) feel.focus(); onPick(k); }} style={s.segItem} accessibilityRole="tab" accessibilityState={{ selected: j === i }} accessibilityLabel={t(label)}>
+          <Text style={{ fontSize: 18 }}>{icon}</Text>
+          <Text style={[s.segTxt, j === i && { color: C.onAccent }]} numberOfLines={1}>{t(label)}</Text>
+        </Pressable>
+      ))}
     </View>
   );
 }
@@ -355,6 +413,16 @@ export function AddStop({ open, onClose, onPick, skip }: { open: boolean; onClos
 }
 
 const s = StyleSheet.create({
+  floatTop: { position: 'absolute', left: 12, right: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  fab: { width: 46, height: 46, borderRadius: 23, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 10, elevation: 6 },
+  fabT: { fontSize: 26, color: C.ink, marginTop: -2, fontWeight: '700' },
+  titlePill: { flex: 1, height: 46, borderRadius: 23, backgroundColor: C.surface, justifyContent: 'center', paddingHorizontal: 16, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 10, elevation: 6 },
+  seg: { flexDirection: 'row', backgroundColor: C.surface, borderRadius: 18, padding: 3, borderWidth: 1, borderColor: C.chipLine, height: 60 },
+  segOn: { position: 'absolute', top: 3, bottom: 3, left: 0, borderRadius: 15, backgroundColor: C.accent },
+  segItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 1 },
+  segTxt: { fontSize: 11.5, fontWeight: '800', color: C.muted },
+  foot: { flexDirection: 'row', gap: 8, alignItems: 'center', paddingHorizontal: 12, paddingTop: 10, paddingBottom: 14, backgroundColor: C.bg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.chipLine },
+  gbtn: { width: 50, height: 46, borderRadius: 23, borderWidth: 1.5, borderColor: C.chipLine, alignItems: 'center', justifyContent: 'center' },
   stopRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: C.line },
   num: { width: 24, height: 24, borderRadius: 12, backgroundColor: C.accent, color: C.onAccent, textAlign: 'center', fontWeight: '800', fontSize: 12, lineHeight: 24, overflow: 'hidden' },
   stay: { alignSelf: 'flex-start', marginTop: 4, paddingVertical: 2 },

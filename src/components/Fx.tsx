@@ -243,7 +243,7 @@ export function useMorph(h = 46) {
    Yerinden açılan katman: açıldığı yere göre (köşe/kenar) büyüyerek gelir (origin-aware).
    origin: 'tr' sağ üst, 'br' sağ alt, 't' üst, 'b' alt, 'c' orta; delay ile sıralı giriş
    ========================================================================= */
-export function Pop({ children, origin = 'c', delay = 0, from = 0.9, style, pointerEvents }: { children: React.ReactNode; origin?: 'c' | 't' | 'b' | 'tr' | 'tl' | 'br' | 'bl'; delay?: number; from?: number; style?: any; pointerEvents?: any }) {
+export function Pop({ children, origin = 'c', delay = 0, from = 0.9, style, pointerEvents }: { children: React.ReactNode; origin?: 'c' | 't' | 'b' | 'l' | 'r' | 'tr' | 'tl' | 'br' | 'bl'; delay?: number; from?: number; style?: any; pointerEvents?: any }) {
   const a = useRef(new Animated.Value(reduceMotion() ? 1 : 0)).current;
   const [sz, setSz] = useState({ w: 0, h: 0 });
   useEffect(() => { if (!reduceMotion()) Animated.spring(a, { toValue: 1, delay, stiffness: 380, damping: 26, mass: 1, useNativeDriver: true }).start(); }, [a, delay]);
