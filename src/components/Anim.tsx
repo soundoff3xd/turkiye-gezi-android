@@ -462,3 +462,19 @@ export function FadeImage({ style, onLoad, ...rest }: any) {
     </View>
   );
 }
+
+/* Yaylanarak dolan ilerleme çubuğu (seviye, rozet, indirme) */
+export function FillBar({ pct, h = 8, color, style }: { pct: number; h?: number; color?: string; style?: StyleProp<ViewStyle> }) {
+  const [w, setW] = useState(0);
+  const k = useRef(new Animated.Value(reduceMotion() ? pct / 100 : 0)).current;
+  useEffect(() => {
+    const v = Math.max(0, Math.min(1, pct / 100));
+    if (reduceMotion()) k.setValue(v);
+    else Animated.spring(k, { toValue: v, delay: 120, stiffness: 120, damping: 18, mass: 1, useNativeDriver: true }).start();
+  }, [pct, k]);
+  return (
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={[{ height: h, backgroundColor: C.line, borderRadius: h / 2, overflow: 'hidden' }, style]}>
+      <Animated.View style={{ width: w, height: '100%', borderRadius: h / 2, backgroundColor: color || C.accent, transform: [{ translateX: k.interpolate({ inputRange: [0, 1], outputRange: [-w, 0] }) }] }} />
+    </View>
+  );
+}

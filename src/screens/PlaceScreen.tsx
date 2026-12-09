@@ -18,7 +18,7 @@ import { HoursBox, MosqueBox } from '../components/Extras4';
 import { AddToShared, BlueFlagBox, PhotoSpotBox } from '../components/Extras5';
 import { Dishes, MuseumBox, NearbyFood, PlaceHero, SeasonBox } from '../components/Extras';
 import { SkeletonPage, useDeferred, FadeImage } from '../components/Anim';
-import { DoubleTapHeart, TabsBar, flyTo } from '../components/Fx';
+import { DoubleTapHeart, Pop, TabsBar, flyTo } from '../components/Fx';
 import { peekOrigin } from '../components/Tap';
 import { photoOf } from '../data/photos';
 import { useTrip } from '../lib/trip';
@@ -95,6 +95,7 @@ export default function PlaceScreen({ id, initialTab = 'ov' }: { id: string; ini
         <AddToShared placeId={p.id} open={shared} onClose={() => setShared(false)} />
 
         <TabsBar items={tabs} value={tab} onChange={setTab} style={{ marginTop: 18 }} />
+        <Pop key={tab} origin="t" from={0.97}>
         {tab === 'qa' && <QATab p={p} />}
 
         {tab === 'ov' && (
@@ -130,21 +131,22 @@ export default function PlaceScreen({ id, initialTab = 'ov' }: { id: string; ini
                 <View><Stars value={s.rating} size={18} /><Text style={{ color: C.muted }}>{t('{1} yorum', num(s.count))}</Text></View>
               </View>
             )}
-            {mine.length ? mine.map((x) => <ReviewCard key={x.id} x={x} />)
+            {mine.length ? mine.map((x, i) => <Pop key={x.id} delay={Math.min(i, 6) * 40} from={0.96} origin="t"><ReviewCard x={x} /></Pop>)
               : <Empty title={t('Bu yer için gösterilecek yorum yok')} note={t('Gezdiysen ilk deneyimi sen paylaş.')} action={t('Yorum yaz')} onAction={() => push({ name: 'compose', id: p.id })} />}
           </View>
         )}
         {tab === 'pho' && (
           media.length ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 14 }}>
-              {media.map((x) => (
-                <Pressable key={x.id} onPress={() => push({ name: 'photo', id: 'pp' + x.id })} style={{ width: '49%' }} accessibilityRole="imagebutton" accessibilityLabel={t('Fotoğrafı büyüt')}>
+              {media.map((x, i) => (
+                <Pop key={x.id} delay={Math.min(i, 8) * 35} from={0.88} style={{ width: '49%' }}><Pressable onPress={() => push({ name: 'photo', id: 'pp' + x.id })} style={{ width: '100%' }} accessibilityRole="imagebutton" accessibilityLabel={t('Fotoğrafı büyüt')}>
                   <FadeImage source={{ uri: x.photo as string }} style={{ width: '100%', aspectRatio: 1, borderRadius: R.sm, backgroundColor: C.line }} />
-                </Pressable>
+                </Pressable></Pop>
               ))}
             </View>
           ) : <Empty title={t('Henüz fotoğraf yok')} note={t('Çektiğin kareleri paylaş, gelecek gezginler ne bekleyeceğini görsün.')} action={t('Fotoğraf ekle')} onAction={() => push({ name: 'compose', id: p.id })} />
         )}
+        </Pop>
       </Animated.ScrollView>}
       {/* başparmak bölgesi: ana eylemler ekranın altında sabit; en önemlisi (Yol tarifi) büyük ve belirgin */}
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, flexDirection: 'row', gap: 8, paddingHorizontal: 12, paddingTop: 10, paddingBottom: insets.bottom + 10,

@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Image, ScrollView, Text, TextInput, View } from 'react-native';
 import { TabsBar } from '../components/Fx';
-import { Loader } from '../components/Anim';
+import { FillBar, Loader } from '../components/Anim';
 import { Pressable } from '../components/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../i18n';
@@ -287,9 +287,7 @@ export function ModScreen() {
                             <Text style={{ color: C.ink, fontSize: 13.5 }}>{r.k}</Text>
                             <Text style={{ color: C.muted, fontSize: 13.5, fontWeight: '700' }}>{num(r.n)}</Text>
                           </View>
-                          <View style={{ height: 6, borderRadius: 3, backgroundColor: C.line, marginTop: 3, overflow: 'hidden' }}>
-                            <View style={{ width: `${Math.max(3, r.w * 100)}%`, height: 6, backgroundColor: C.accent }} />
-                          </View>
+                          <FillBar pct={Math.max(3, r.w * 100)} h={6} style={{ marginTop: 3 }} />
                         </View>
                       ))}
                     </View>

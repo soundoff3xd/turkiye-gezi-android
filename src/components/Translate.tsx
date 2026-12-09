@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Pressable } from './Tap';
+import { Pop } from './Fx';
+import { Loader } from './Anim';
 import { useT } from '../i18n';
 import { b } from './common';
 import { C } from '../theme';
@@ -59,12 +61,17 @@ export function TranslateLink({ text }: { text: string }) {
   }
   return (
     <View style={{ marginTop: 6 }}>
-      <Pressable onPress={go} hitSlop={8} accessibilityRole="button">
+      <Pressable onPress={go} hitSlop={8} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start' }}>
+        {busy ? <Loader size={16} style={{ marginVertical: 0 }} /> : null}
         <Text style={{ color: C.link, fontWeight: '700', fontSize: 13.5 }}>{busy ? t('Çevriliyor…') : out ? t('Orijinalini göster') : `🌐 ${t('Çevir')}`}</Text>
       </Pressable>
-      {err && <Text style={{ color: C.danger, fontSize: 13 }}>{t('Şu an çevrilemedi, sonra tekrar dene.')}</Text>}
-      {!!out && <Text style={{ color: C.ink, fontSize: 15, lineHeight: 21, marginTop: 4, fontStyle: 'italic' }}>{out}</Text>}
-      {!!out && <Text style={b.fine}>{t('Makine çevirisi · MyMemory')}</Text>}
+      {err && <Pop origin="tl" from={0.96}><Text style={{ color: C.danger, fontSize: 13, marginTop: 2 }}>{t('Şu an çevrilemedi, sonra tekrar dene.')}</Text></Pop>}
+      {!!out && (
+        <Pop origin="tl" from={0.96} style={{ marginTop: 6, paddingLeft: 10, borderLeftWidth: 3, borderLeftColor: C.accent }}>
+          <Text style={{ color: C.ink, fontSize: 15, lineHeight: 21, fontStyle: 'italic' }}>{out}</Text>
+          <Text style={b.fine}>{t('Makine çevirisi · MyMemory')}</Text>
+        </Pop>
+      )}
     </View>
   );
 }

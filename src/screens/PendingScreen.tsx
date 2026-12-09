@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Image, ScrollView, Text, View } from 'react-native';
-import { FadeImage } from '../components/Anim';
+import { FadeImage, FillBar } from '../components/Anim';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../i18n';
 import { useStore, type Suggestion } from '../lib/store';
@@ -65,7 +65,7 @@ export default function PendingScreen() {
                 <Text style={{ fontWeight: '800', color: color(g.state) }}>{t(STATUS_TXT[g.state])}</Text>
                 <Text style={{ color: C.muted }}>{g.bad ? t('{1}/{2} onay · {3} bildirim', num(g.ok), num(NEED), num(g.bad)) : t('{1}/{2} onay', num(g.ok), num(NEED))}</Text>
               </View>
-              <View style={{ height: 6, backgroundColor: C.line, borderRadius: 3, marginTop: 6, overflow: 'hidden' }}><View style={{ width: `${pct}%`, height: '100%', backgroundColor: C.ok }} /></View>
+              <FillBar pct={pct} h={6} color={C.ok} style={{ marginTop: 6 }} />
               <View style={{ flexDirection: 'row', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
                 <Btn small label={t('Haritada gör')} onPress={() => (g.state === 'ok' && g.placeId && byId(g.placeId) ? showOnMap({ id: g.placeId }) : showOnMap({ lat: g.lat, lng: g.lng }))} />
                 {g.state === 'wait' && !g.own && (

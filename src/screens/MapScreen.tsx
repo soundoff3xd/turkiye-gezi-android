@@ -188,7 +188,7 @@ export default function MapScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: MAP_STYLES[style][2] }}>
-      <Map ref={mapRef} style={StyleSheet.absoluteFill} mapStyle={mapStyle as any} touchRotate={false} touchPitch={false} compass={false} logo={false}
+      <Map ref={mapRef} dragPan touchZoom style={StyleSheet.absoluteFill} mapStyle={mapStyle as any} touchRotate={false} touchPitch={false} compass={false} logo={false}
         attribution attributionPosition={{ bottom: place ? 8 : insets.bottom + 8, left: 8 }}
         onPress={() => { Keyboard.dismiss(); setSearching(false); setSel(null); setPin(null); }}
         onRegionDidChange={(e: any) => {

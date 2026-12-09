@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ActionSheetIOS, Alert, Platform, ScrollView, Text, View } from 'react-native';
-import { TabsBar } from '../components/Fx';
+import { Pop, TabsBar } from '../components/Fx';
+import { FillBar } from '../components/Anim';
 import { photoOf } from '../data/photos';
 import { Ambient } from '../components/Backdrop';
 import { Pressable } from '../components/Tap';
@@ -10,7 +11,7 @@ import { useAuth, trError } from '../lib/auth';
 import { useStore } from '../lib/store';
 import { pickImage } from '../lib/images';
 import { useNav, useToast } from '../lib/ui';
-import { Avatar, Btn, Empty, Header, PlaceRow, Stars, b } from '../components/common';
+import { Avatar, Btn, Empty, Header, PageScroll, PlaceRow, Stars, b } from '../components/common';
 import { INTERESTS, usePrefs } from '../lib/prefs';
 import { BADGES, needOf } from '../data/badges';
 import { VERSION } from '../lib/update';
@@ -73,8 +74,7 @@ export default function ProfileScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
     <Ambient placeId={ambId} strong={0.76} />
-    <Header onBack={pop} title={t('Profilim')} />
-    {!ready ? <SkeletonPage /> : <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 28 }}>
+    {!ready ? <><Header onBack={pop} title={t('Profilim')} /><SkeletonPage /></> : <PageScroll onBack={pop} title={t('Profilim')} style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 28 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
         <Pressable onPress={photoMenu} disabled={busy} accessibilityRole="button" accessibilityLabel={me.av ? t('Profil fotoğrafını değiştir') : t('Profil fotoğrafı ekle')} style={{ opacity: busy ? 0.5 : 1 }}>
           <Avatar name={me.name} url={me.av} size={76} />
@@ -100,7 +100,7 @@ export default function ProfileScreen() {
           <Text style={{ fontWeight: '800', color: C.ink, fontSize: 16 }}>{t(lv.name)}</Text>
           <Text style={{ color: C.muted }}>{t('{1} puan', num(lv.p))}</Text>
         </View>
-        <View style={{ height: 8, backgroundColor: C.line, borderRadius: 4, marginTop: 8, overflow: 'hidden' }}><View style={{ width: `${pct}%`, height: '100%', backgroundColor: C.accent }} /></View>
+        <FillBar pct={pct} style={{ marginTop: 8 }} />
         <Text style={b.fine}>{lv.next ? `${t('Sonraki seviye:')} ${t(lv.next[1])} · ${t('{1} puan', num(lv.next[0]))}` : t('En üst seviyedesin.')}</Text>
         <Text style={b.fine}>{t('Puanlar: gidilen yer 1, yorum 3, onaylanan öneri 10. Güvenilir rehberlerin onayı 2 oy sayılır.')}</Text>
       </View>
@@ -125,17 +125,17 @@ export default function ProfileScreen() {
           <View style={b.box}>
             <Text style={b.boxH}>{`${t('Rozetler')} · ${num(got)}/${num(rows.length)}`}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 }}>
-              {rows.map(({ bd, c, n }) => {
+              {rows.map(({ bd, c, n }, i) => {
                 const ok = c >= n;
                 return (
-                  <View key={bd.id} style={{ width: '31.5%', alignItems: 'center', padding: 8, borderRadius: R.md, backgroundColor: ok ? C.soft : C.bg, borderWidth: 1, borderColor: ok ? C.accent : C.line }}
+                  <Pop key={bd.id} from={0.85} delay={Math.min(i, 9) * 30} style={{ width: '31.5%' }}><View style={{ flex: 1, alignItems: 'center', padding: 8, borderRadius: R.md, backgroundColor: ok ? C.soft : C.bg, borderWidth: 1, borderColor: ok ? C.accent : C.line }}
                     accessible accessibilityLabel={`${t(bd.name)}: ${t(bd.desc)} (${num(Math.min(c, n))}/${num(n)})`}>
                     <Text style={{ fontSize: 26, opacity: ok ? 1 : 0.35 }}>{bd.icon}</Text>
                     <Text style={{ fontSize: 12.5, fontWeight: '800', color: ok ? C.ink : C.muted, textAlign: 'center' }} numberOfLines={2}>{t(bd.name)}</Text>
                     <Text style={{ fontSize: 11, color: C.muted, textAlign: 'center', marginTop: 2 }} numberOfLines={3}>{t(bd.desc)}</Text>
-                    {!ok && <View style={{ alignSelf: 'stretch', height: 4, backgroundColor: C.line, borderRadius: 2, marginTop: 5, overflow: 'hidden' }}><View style={{ width: `${Math.round((100 * c) / n)}%`, height: '100%', backgroundColor: C.accent }} /></View>}
+                    {!ok && <FillBar pct={(100 * c) / n} h={4} style={{ alignSelf: 'stretch', marginTop: 5 }} />}
                     <Text style={{ fontSize: 11, color: ok ? C.ok : C.muted, fontWeight: '700', marginTop: 3 }}>{ok ? `✓ ${t('Kazanıldı')}` : `${num(c)}/${num(n)}`}</Text>
-                  </View>
+                  </View></Pop>
                 );
               })}
             </View>
@@ -195,7 +195,7 @@ export default function ProfileScreen() {
       </View>
       <Text style={b.fine}>{t('Hesabın web sitesinde de geçerlidir.')}</Text>
       <Text style={[b.fine, { textAlign: 'center' }]}>{t('Sürüm {1}', VERSION)}</Text>
-    </ScrollView>}
+    </PageScroll>}
     </View>
   );
 }

@@ -151,7 +151,7 @@ function PickMap({ initial, onPick, onCancel }: { initial: Pt | null; onPick: (p
     <View style={{ flex: 1, backgroundColor: C.screen }}>
       <Header onBack={onCancel} title={t('Konumu işaretle')} />
       <View style={{ flex: 1 }}>
-        <Map style={{ flex: 1 }} mapStyle={MAP_STYLE} touchRotate={false} touchPitch={false} compass={false} logo={false}
+        <Map dragPan touchZoom style={{ flex: 1 }} mapStyle={MAP_STYLE} touchRotate={false} touchPitch={false} compass={false} logo={false}
           onPress={(e) => { const [lng, lat] = e.nativeEvent.lngLat; setP({ lat, lng, inTr: inTurkey(lat, lng) }); }}>
           <Camera ref={camRef} initialViewState={initial ? { center: [initial.lng, initial.lat], zoom: 13 } : { bounds: [25.7, 35.8, 44.8, 42.2], padding: { top: 20, right: 20, bottom: 20, left: 20 } }} />
           <GeoJSONSource id="pick" data={data}>

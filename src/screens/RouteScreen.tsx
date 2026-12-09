@@ -179,7 +179,7 @@ export default function RouteScreen({ id, ids, stops: initStops, mode: initMode,
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
       {/* tam ekran harita; rota çizilerek belirir */}
-      <Map style={StyleSheet.absoluteFill} mapStyle={MAP_STYLE} touchRotate={false} touchPitch={false} compass={false} logo={false}>
+      <Map dragPan touchZoom style={StyleSheet.absoluteFill} mapStyle={MAP_STYLE} touchRotate={false} touchPitch={false} compass={false} logo={false}>
         <Camera ref={cam} initialViewState={xs.length > 1 ? { bounds: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], padding: { top: insets.top + 70, right: 40, bottom: height * 0.5, left: 40 } } : { center: [last.lng, last.lat], zoom: 12 }} />
         <GeoJSONSource id="route" data={drawn}>
           <Layer type="line" id="route-glow" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': '#1F6FEB', 'line-width': 16, 'line-opacity': 0.18, 'line-blur': 4 }} />
