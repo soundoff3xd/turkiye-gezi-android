@@ -20,7 +20,8 @@ import { useTrip } from '../lib/trip';
 import { photoOf } from '../data/photos';
 import { CinemaHero } from '../components/Cinema';
 import { Ambient } from '../components/Backdrop';
-import { GlowPressable, RotatingHint } from '../components/Fx';
+import { GlowPressable, Pop, RotatingHint } from '../components/Fx';
+import { feel } from '../lib/feel';
 import { Atom } from '../components/Anim';
 
 type Sort = SortKey | 'near' | 'gem';
@@ -149,24 +150,24 @@ export default function ExploreScreen() {
       <Text style={[b.boxH, { marginTop: 18 }]}>{t('Sırala')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {ALL_SORTS.map(([k, l]) => (
-          <Pressable key={k} onPress={() => pickSort(k)} style={[{ width: '48.6%', borderRadius: R.md, padding: 12, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }, sort === k ? { backgroundColor: C.solid, borderColor: C.solid } : { backgroundColor: C.surface, borderColor: C.line }]}
+          <GlowPressable key={k} onPress={() => { if (k !== sort) feel.focus(); pickSort(k); }} style={[{ width: '48.6%', borderRadius: R.md, padding: 12, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }, sort === k ? { backgroundColor: C.solid, borderColor: C.solid } : { backgroundColor: C.surface, borderColor: C.line }]}
             accessibilityRole="button" accessibilityState={{ selected: sort === k }}>
-            <Text style={{ fontSize: 17, color: sort === k ? '#FFFFFF' : C.accent }}>{SORT_ICON[k]}</Text>
+            <Pop key={sort === k ? 'on' : 'off'} from={sort === k ? 0.5 : 1}><Text style={{ fontSize: 17, color: sort === k ? '#FFFFFF' : C.accent }}>{SORT_ICON[k]}</Text></Pop>
             <Text style={{ fontWeight: '700', color: sort === k ? '#FFFFFF' : C.ink, flexShrink: 1 }}>{t(l)}</Text>
-          </Pressable>
+          </GlowPressable>
         ))}
       </View>
 
       <Text style={[b.boxH, { marginTop: 16 }]}>{t('Kategori')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {[...(mineG.size ? [['foryou', 'Senin için'] as [string, string]] : []), ['all', 'Tümü'] as [string, string], ...GROUPS].map(([k, l]) => (
-          <Pressable key={k} onPress={() => { setCat(k); setSub('all'); }} style={[{ width: '31.6%', borderRadius: R.md, paddingVertical: 10, paddingHorizontal: 8, borderWidth: 1, alignItems: 'center' }, cat === k ? { backgroundColor: C.solid, borderColor: C.solid } : k === 'foryou' ? { backgroundColor: C.soft, borderColor: C.accent } : { backgroundColor: C.surface, borderColor: C.line },
+          <GlowPressable key={k} onPress={() => { if (k !== cat) feel.focus(); setCat(k); setSub('all'); }} style={[{ width: '31.6%', borderRadius: R.md, paddingVertical: 10, paddingHorizontal: 8, borderWidth: 1, alignItems: 'center' }, cat === k ? { backgroundColor: C.solid, borderColor: C.solid } : k === 'foryou' ? { backgroundColor: C.soft, borderColor: C.accent } : { backgroundColor: C.surface, borderColor: C.line },
             k === 'foryou' && { width: '100%', flexDirection: 'row', justifyContent: 'center', gap: 10 }]}
             accessibilityRole="button" accessibilityState={{ selected: cat === k }}>
-            <Text style={{ fontSize: 20 }}>{GROUP_ICON[k]}</Text>
+            <Pop key={cat === k ? 'on' : 'off'} from={cat === k ? 0.5 : 1}><Text style={{ fontSize: 20 }}>{GROUP_ICON[k]}</Text></Pop>
             <Text style={{ fontWeight: '700', fontSize: 13, color: cat === k ? '#FFFFFF' : C.ink, textAlign: 'center' }} numberOfLines={2}>{t(l)}</Text>
             <Text style={{ fontSize: 12, color: cat === k ? C.solidSub : C.muted }}>{num(groupCount(k))}</Text>
-          </Pressable>
+          </GlowPressable>
         ))}
       </View>
       {subs.length > 0 && (

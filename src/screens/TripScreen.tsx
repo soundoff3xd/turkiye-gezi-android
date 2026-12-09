@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
+import { photoOf } from '../data/photos';
+import { Pop } from '../components/Fx';
+import { Ambient } from '../components/Backdrop';
 import { Pressable } from '../components/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../i18n';
@@ -11,7 +14,7 @@ import { nearestOrder } from '../lib/routing';
 import { shareTrip } from '../lib/share';
 import OfflineBox from '../components/OfflineBox';
 import { track } from '../lib/telemetry';
-import { Btn, Empty, Header, b } from '../components/common';
+import { Btn, Empty, Header, b, PageScroll } from '../components/common';
 import { catName, meters } from '../data/catalog';
 import { C, R } from '../theme';
 
@@ -30,10 +33,10 @@ export default function TripScreen({ shared }: { shared?: string[] }) {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
-      <Header onBack={pop} title={t('Gezi listem')} right={items.length ? (
+      <Ambient placeId={items.find((p) => photoOf(p.id))?.id || null} strong={0.76} />
+      <PageScroll onBack={pop} title={t('Gezi listem')} right={items.length ? (
         <Pressable onPress={() => { trip.clear(); toast('Gezi listen temizlendi'); }} hitSlop={8} accessibilityRole="button"><Text style={{ color: C.muted, fontWeight: '700' }}>{t('Temizle')}</Text></Pressable>
-      ) : undefined} />
-      <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }}>
+      ) : undefined} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }}>
         {inc.length > 0 && (
           <View style={[b.card, { borderColor: C.accent, backgroundColor: C.soft, marginTop: 0, marginBottom: 14 }]}>
             <Text style={{ color: C.ink, fontWeight: '800', fontSize: 16 }}>{`📬 ${t('Seninle bir gezi listesi paylaşıldı')}`}</Text>
@@ -47,14 +50,14 @@ export default function TripScreen({ shared }: { shared?: string[] }) {
           </View>
         )}
         {!items.length ? (
-          <Empty title={t('Gezi listen boş')} note={t('Yer kartlarındaki “Gezi listeme ekle” düğmesiyle gezmek istediğin yerleri buraya topla; uygulama hepsini tek rotada birleştirsin.')}
+          <Empty icon="🧳" title={t('Gezi listen boş')} note={t('Yer kartlarındaki “Gezi listeme ekle” düğmesiyle gezmek istediğin yerleri buraya topla; uygulama hepsini tek rotada birleştirsin.')}
             action={t('Nereye gitmeliyim?')} onAction={() => push({ name: 'recommend' })} />
         ) : (
           <>
             <Text style={{ color: C.muted }}>{`${t('{1} durak', num(items.length))} · ${t('Kuş uçuşu toplam {1}', fmtDist(total, num))}`}</Text>
             <View style={{ marginTop: 10 }}>
               {items.map((p, i) => (
-                <View key={p.id} style={[b.card, { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, padding: 10 }]}>
+                <Pop key={p.id} origin="l" from={0.95} delay={Math.min(i, 8) * 35}><View style={[b.card, { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, padding: 10 }]}>
                   <Text style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: C.accent, color: C.onAccent, textAlign: 'center', lineHeight: 28, fontWeight: '800' }}>{i + 1}</Text>
                   <Pressable style={{ flex: 1 }} onPress={() => push({ name: 'place', id: p.id })} accessibilityRole="button">
                     <Text style={{ fontWeight: '800', color: C.ink, fontSize: 15.5 }} numberOfLines={1}>{p.n}</Text>
@@ -63,7 +66,7 @@ export default function TripScreen({ shared }: { shared?: string[] }) {
                   <Pressable onPress={() => trip.move(p.id, -1)} disabled={i === 0} hitSlop={6} style={{ padding: 6, opacity: i === 0 ? 0.3 : 1 }} accessibilityRole="button" accessibilityLabel={t('Yukarı taşı')}><Text style={{ fontSize: 18, color: C.ink }}>↑</Text></Pressable>
                   <Pressable onPress={() => trip.move(p.id, 1)} disabled={i === items.length - 1} hitSlop={6} style={{ padding: 6, opacity: i === items.length - 1 ? 0.3 : 1 }} accessibilityRole="button" accessibilityLabel={t('Aşağı taşı')}><Text style={{ fontSize: 18, color: C.ink }}>↓</Text></Pressable>
                   <Pressable onPress={() => trip.remove(p.id)} hitSlop={6} style={{ padding: 6 }} accessibilityRole="button" accessibilityLabel={t('Listeden çıkar')}><Text style={{ fontSize: 16, color: C.muted }}>✕</Text></Pressable>
-                </View>
+                </View></Pop>
               ))}
             </View>
             {items.length > 2 && (
@@ -75,7 +78,7 @@ export default function TripScreen({ shared }: { shared?: string[] }) {
             <Text style={b.fine}>{t('Rota konumundan başlar ve durakları bu sırayla dolaşır. Rota ekranından sesli navigasyonu başlatabilirsin.')}</Text>
           </>
         )}
-      </ScrollView>
+      </PageScroll>
     </View>
   );
 }

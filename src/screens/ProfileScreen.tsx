@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ActionSheetIOS, Alert, Platform, ScrollView, Text, View } from 'react-native';
+import { TabsBar } from '../components/Fx';
 import { photoOf } from '../data/photos';
 import { Ambient } from '../components/Backdrop';
 import { Pressable } from '../components/Tap';
@@ -142,14 +143,7 @@ export default function ProfileScreen() {
         );
       })()}
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, marginTop: 16 }} accessibilityRole="tablist">
-        {tabs.map(([k, l]) => (
-          <Pressable key={k} onPress={() => setTab(k)} style={{ paddingVertical: 9, paddingHorizontal: 14, borderRadius: R.pill, backgroundColor: tab === k ? C.solid : C.surface, borderWidth: 1, borderColor: tab === k ? C.solid : C.chipLine }}
-            accessibilityRole="tab" accessibilityState={{ selected: tab === k }}>
-            <Text style={{ fontWeight: '700', color: tab === k ? '#FFFFFF' : C.ink }}>{l}</Text>
-          </Pressable>
-        ))}
-      </ScrollView>
+      <TabsBar pill items={tabs.map(([k, l]) => [k, l] as [PTab, string])} value={tab} onChange={setTab} style={{ marginTop: 16 }} />
       <View style={{ marginTop: 8, marginHorizontal: -16 }}>
         {tab === 'visited' && placeList(visited, 'Bir yerin kartındaki “Gittim mi?” düğmesiyle gittiğin yerleri işaretle.')}
         {tab === 'faved' && placeList(faved, 'Beğendiğin yerleri “Favori” düğmesiyle kaydet.')}

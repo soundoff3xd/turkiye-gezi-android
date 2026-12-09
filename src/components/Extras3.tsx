@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Image, Linking, ScrollView, Text, TextInput, View } from 'react-native';
+import { Image, Linking, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { FadeImage } from './Anim';
+import { Ambient } from './Backdrop';
+import { GlowPressable, Pop } from './Fx';
+import { photoOf } from '../data/photos';
 import { Pressable } from './Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../i18n';
@@ -352,30 +355,34 @@ export function PlanScreen() {
     ]],
   ];
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: C.screen }} contentContainerStyle={{ padding: 16, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 90 }}>
+    <View style={{ flex: 1 }}>
+    {/* gezi listendeki ilk yerin fotoğrafı arka plana yayılır */}
+    <Ambient placeId={trip.ids.find((id) => photoOf(id)) || null} strong={0.78} />
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingTop: insets.top + 12, paddingBottom: insets.bottom + 90 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
         <Text style={[b.h2, { fontSize: 26, flexShrink: 1 }]} accessibilityRole="header">{t('Planla')}</Text>
         <AccountMenu size={44} top={insets.top + 60} />
       </View>
-      {groups.map(([g, items]) => (
-        <View key={g} style={{ marginTop: 18 }}>
+      {groups.map(([g, items], gi) => (
+        <Pop key={g} delay={gi * 60} style={{ marginTop: 18 }}>
           <Text style={{ color: C.muted, fontWeight: '800', fontSize: 12.5, letterSpacing: 0.6, textTransform: 'uppercase' }}>{t(g)}</Text>
           <View style={{ marginTop: 8, backgroundColor: C.surface, borderRadius: R.lg, borderWidth: 1, borderColor: C.line, overflow: 'hidden' }}>
             {items.map(([ic, l, sub, fn, badge], i) => (
-              <Pressable key={l} onPress={fn} accessibilityRole="button" style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }, pressed && { backgroundColor: C.line }]}>
-                <Text style={{ fontSize: 22, width: 30, textAlign: 'center' }}>{ic}</Text>
+              <GlowPressable key={l} onPress={fn} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderTopColor: C.line }}>
+                <View style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center' }}><Text style={{ fontSize: 20 }}>{ic}</Text></View>
                 <View style={{ flex: 1 }}>
                   <Text style={{ color: C.ink, fontWeight: '800', fontSize: 15.5 }}>{t(l)}</Text>
                   <Text style={{ color: C.muted, fontSize: 13 }}>{t(sub)}</Text>
                 </View>
                 {!!badge && <View style={{ backgroundColor: C.accent, borderRadius: R.pill, paddingHorizontal: 8, paddingVertical: 2 }}><Text style={{ color: C.onAccent, fontWeight: '800', fontSize: 12 }}>{badge}</Text></View>}
                 <Text style={{ color: C.muted, fontSize: 18 }}>›</Text>
-              </Pressable>
+              </GlowPressable>
             ))}
           </View>
-        </View>
+        </Pop>
       ))}
     </ScrollView>
+    </View>
   );
 }
 
@@ -399,9 +406,9 @@ export function HelpScreen() {
           <Pressable key={q} onPress={() => setOpen(open === i ? null : i)} accessibilityRole="button" accessibilityState={{ expanded: open === i }} style={[b.card, { marginTop: 8 }]}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Text style={{ flex: 1, color: C.ink, fontWeight: '800', fontSize: 15 }}>{t(q)}</Text>
-              <Text style={{ color: C.muted, fontSize: 18 }}>{open === i ? '▴' : '▾'}</Text>
+              <Text style={{ color: open === i ? C.accent : C.muted, fontSize: 18 }}>{open === i ? '▴' : '▾'}</Text>
             </View>
-            {open === i && <Text style={{ color: C.ink, lineHeight: 21, marginTop: 6 }}>{t(a)}</Text>}
+            {open === i && <Pop origin="t" from={0.97}><Text style={{ color: C.ink, lineHeight: 21, marginTop: 6 }}>{t(a)}</Text></Pop>}
           </Pressable>
         ))}
         <Btn label={`💬 ${t('Görüş ve öneri gönder')}`} onPress={() => push({ name: 'feedback' })} style={{ marginTop: 16 }} />

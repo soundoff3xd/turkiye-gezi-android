@@ -60,7 +60,7 @@ installCrashHandler();
 const MapM = React.memo(MapScreen), ExploreM = React.memo(ExploreScreen), ShowcaseM = React.memo(ShowcaseScreen), PlanM = React.memo(PlanScreen);
 
 // haritalı ya da yazı yazılan ekranlarda üstten aşağı çekip kapatma kapalı (harita kaydırmasıyla karışmasın)
-const NO_DRAG = new Set<Route['name']>(['nav', 'route', 'paint', 'photo', 'compose', 'suggest', 'feedback', 'trail', 'journal']);
+const NO_DRAG = new Set<Route['name']>(['nav', 'route', 'paint', 'compose', 'suggest', 'feedback', 'trail', 'journal']);
 
 const TABS: [Tab, string, string][] = [['map', '🗺', 'Harita'], ['explore', '🧭', 'Keşfet'], ['plan', '📋', 'Planla'], ['photos', '📷', 'Vitrin']];
 

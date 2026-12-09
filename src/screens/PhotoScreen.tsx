@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { Image, Text, View } from 'react-native';
+import { FadeImage } from '../components/Anim';
+import { DoubleTapHeart, Pop } from '../components/Fx';
 import { Pressable } from '../components/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../i18n';
@@ -36,8 +38,11 @@ export default function PhotoScreen({ id }: { id: string }) {
         accessibilityRole="button" accessibilityLabel={t('Kapat')}>
         <Text style={{ color: '#FFFFFF', fontSize: 20 }}>✕</Text>
       </Pressable>
-      <Image source={{ uri: ph.url }} style={{ flex: 1 }} resizeMode="contain" accessibilityLabel={ph.cap || p?.n} />
-      <View style={{ padding: 16, paddingBottom: insets.bottom + 16, gap: 10 }}>
+      {/* fotoğraf yumuşakça belirir; çift dokununca beğenilir (kalp patlar); üstten aşağı çekince kapanır */}
+      <DoubleTapHeart onDouble={() => { if (!on) photoLike(ph.rid).then((x) => x && toast('Fotoğrafı beğendin')).catch((e) => toast(trError(e))); }} style={{ flex: 1 }}>
+        <FadeImage source={{ uri: ph.url }} style={{ width: '100%', height: '100%' }} resizeMode="contain" accessibilityLabel={ph.cap || p?.n} />
+      </DoubleTapHeart>
+      <Pop origin="b" delay={120} style={{ padding: 16, paddingBottom: insets.bottom + 16, gap: 10 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
           <Avatar name={ph.by} url={ph.av} size={36} />
           <View style={{ flex: 1 }}>
@@ -64,7 +69,7 @@ export default function PhotoScreen({ id }: { id: string }) {
             </Pressable>
           )}
         </View>
-      </View>
+      </Pop>
       <ReportSheet req={rep} onClose={() => setRep(null)} />
     </View>
   );

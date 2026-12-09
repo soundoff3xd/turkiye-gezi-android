@@ -1,5 +1,8 @@
 import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { feel } from '../lib/feel';
+import { Particles } from '../components/Backdrop';
+import { GlowPressable, Pop } from '../components/Fx';
 import { Pressable } from '../components/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LANGS, useT } from '../i18n';
@@ -14,14 +17,16 @@ export function InterestGrid({ value, onChange }: { value: string[]; onChange: (
   const flip = (k: string) => onChange(value.includes(k) ? value.filter((x) => x !== k) : [...value, k]);
   return (
     <View style={s.grid}>
-      {INTERESTS.map(([k, icon, label]) => {
+      {INTERESTS.map(([k, icon, label], i) => {
         const on = value.includes(k);
         return (
-          <Pressable key={k} onPress={() => flip(k)} style={[s.tile, on && s.tileOn]} accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
-            <Text style={{ fontSize: 30 }}>{icon}</Text>
-            <Text style={[s.tileTxt, on && { color: '#FFFFFF' }]} numberOfLines={2}>{t(label)}</Text>
-            {on && <View style={s.tick}><Text style={{ color: C.ink, fontWeight: '900', fontSize: 13 }}>✓</Text></View>}
-          </Pressable>
+          <Pop key={k} delay={i * 45} style={{ width: s.tile.width }}>
+            <GlowPressable onPress={() => { feel.focus(); flip(k); }} style={[s.tile, { width: '100%' }, on && s.tileOn]} accessibilityRole="checkbox" accessibilityState={{ checked: on }}>
+              <Text style={{ fontSize: 30 }}>{icon}</Text>
+              <Text style={[s.tileTxt, on && { color: '#FFFFFF' }]} numberOfLines={2}>{t(label)}</Text>
+              {on && <Pop from={0.2} style={s.tick}><Text style={{ color: C.ink, fontWeight: '900', fontSize: 13 }}>✓</Text></Pop>}
+            </GlowPressable>
+          </Pop>
         );
       })}
     </View>
@@ -38,6 +43,7 @@ export default function OnboardingScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.screen, paddingTop: insets.top + 8 }}>
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}><Particles /></View>
       <View style={s.top}>
         <View style={{ flexDirection: 'row', gap: 6 }}>
           {[0, 1].map((i) => <View key={i} style={[s.dot, step === i && s.dotOn]} />)}
@@ -48,6 +54,7 @@ export default function OnboardingScreen() {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 20, paddingBottom: 24 }}>
+        <Pop key={step} origin={step ? 'r' : 'l'} from={0.94}>
         {step === 0 ? (
           <>
             <Text style={s.kicker}>{t('Türkiye Gezi Rehberi')}</Text>
@@ -55,7 +62,7 @@ export default function OnboardingScreen() {
             <Text style={s.lead}>{t('Uygulamayı hangi dilde kullanmak istersin?')}</Text>
             <View style={s.grid}>
               {Object.entries(LANGS).map(([k, name]) => (
-                <Pressable key={k} onPress={() => setLang(k)} style={[s.lang, lang === k && s.tileOn]} accessibilityRole="radio" accessibilityState={{ checked: lang === k }}>
+                <Pressable key={k} onPress={() => { feel.focus(); setLang(k); }} style={[s.lang, lang === k && s.tileOn]} accessibilityRole="radio" accessibilityState={{ checked: lang === k }}>
                   <Text style={[s.langTxt, lang === k && { color: '#FFFFFF' }]} numberOfLines={1}>{name}</Text>
                   {lang === k && <Text style={{ color: '#FFFFFF', fontWeight: '900' }}>✓</Text>}
                 </Pressable>
@@ -70,6 +77,7 @@ export default function OnboardingScreen() {
             <Text style={s.fine}>{t('Bunu daha sonra hesap menüsündeki “İlgi alanlarım” bölümünden değiştirebilirsin.')}</Text>
           </>
         )}
+        </Pop>
       </ScrollView>
 
       <View style={[s.foot, { paddingBottom: insets.bottom + 14 }]}>

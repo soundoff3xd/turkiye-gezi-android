@@ -159,12 +159,14 @@ function PhotoLayers({ uri, blur = 14 }: { uri: string | null; blur?: number }) 
 
 /* sayfaya özgü ortam ışığı: odaktaki yerin fotoğrafı + ışık parçacıkları (tüm ekran, sabit) */
 export function Ambient({ placeId, particles = true, strong = 0.62 }: { placeId?: string | null; particles?: boolean; strong?: number }) {
+  // Temalar'da kendi arka plan fotoğrafını seçtiysen her yerde o görünür; hareket seçtiysen parçacıklar yerine o oynar
+  if (BACKDROP.photo) return <Backdrop />;
   const ph = placeId ? photoOf(placeId) : null;
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden', backgroundColor: C.bg }]}>
       <PhotoLayers uri={ph ? ph.url(250) : null} />
       <Shade strong={strong} />
-      {particles && <Particles />}
+      {BACKDROP.anim && BACKDROP.anim !== 'none' ? <BgAnimation kind={BACKDROP.anim} /> : particles && <Particles />}
     </View>
   );
 }

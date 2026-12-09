@@ -1,5 +1,8 @@
-import React, { useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { feel } from '../lib/feel';
+import { Particles } from '../components/Backdrop';
+import { Pop } from '../components/Fx';
 import { Pressable } from '../components/Tap';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../lib/auth';
@@ -11,6 +14,23 @@ import { C, R } from '../theme';
 import { LogoPin } from '../components/Anim';
 
 /* Uygulama hesapsız kullanılamaz: açılışta bu ekran gelir */
+/* Üye ol / Giriş yap seçici: seçili tarafın zemini yaylanarak kayar */
+function SegMode({ mode, onPick, labels }: { mode: 'up' | 'in'; onPick: (m: 'up' | 'in') => void; labels: [string, string] }) {
+  const [w, setW] = useState(0);
+  const x = useRef(new Animated.Value(mode === 'up' ? 0 : 1)).current;
+  useEffect(() => { Animated.spring(x, { toValue: mode === 'up' ? 0 : 1, stiffness: 420, damping: 28, mass: 1, useNativeDriver: true }).start(); }, [mode, x]);
+  return (
+    <View style={s.seg} onLayout={(e) => setW(e.nativeEvent.layout.width)} accessibilityRole="tablist">
+      {w > 0 && <Animated.View pointerEvents="none" style={[s.segPill, { width: (w - 8) / 2, transform: [{ translateX: x.interpolate({ inputRange: [0, 1], outputRange: [0, (w - 8) / 2] }) }] }]} />}
+      {(['up', 'in'] as const).map((m, i) => (
+        <Pressable key={m} scale={false} onPress={() => { if (m !== mode) feel.focus(); onPick(m); }} style={s.segBtn} accessibilityRole="tab" accessibilityState={{ selected: mode === m }}>
+          <Text style={[s.segTxt, mode === m && s.segTxtOn]}>{labels[i]}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
 export default function AuthScreen() {
   const { signIn, signUp } = useAuth();
   const insets = useSafeAreaInsets();
@@ -47,29 +67,23 @@ export default function AuthScreen() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.screen }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}><Particles /></View>
       <ScrollView contentContainerStyle={[s.wrap, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled">
         <Pressable onPress={() => setLangOpen(true)} style={s.langBtn} accessibilityRole="button" accessibilityLabel={t('Dil')}>
           <Text style={{ color: C.ink, fontWeight: '700' }}>{`🌐 ${LANGS[lang]}`}</Text>
         </Pressable>
-        <View style={s.logo}><LogoPin size={42} /></View>
-        <Text style={s.title}>{t('Türkiye Gezi Rehberi')}</Text>
-        <Text style={s.sub}>{t('Gezilecek yerleri keşfet, gittiğin yerleri işaretle, deneyimlerini paylaş.')}</Text>
+        <Pop from={0.4} style={{ alignSelf: 'center' }}><View style={s.logo}><LogoPin size={42} /></View></Pop>
+        <Pop delay={90}><Text style={s.title}>{t('Türkiye Gezi Rehberi')}</Text></Pop>
+        <Pop delay={160}><Text style={s.sub}>{t('Gezilecek yerleri keşfet, gittiğin yerleri işaretle, deneyimlerini paylaş.')}</Text></Pop>
 
-        <View style={s.seg} accessibilityRole="tablist">
-          {(['up', 'in'] as const).map((m) => (
-            <Pressable key={m} onPress={() => { setMode(m); setMsg(null); }} style={[s.segBtn, mode === m && s.segOn]}
-              accessibilityRole="tab" accessibilityState={{ selected: mode === m }}>
-              <Text style={[s.segTxt, mode === m && s.segTxtOn]}>{m === 'up' ? t('Üye ol') : t('Giriş yap')}</Text>
-            </Pressable>
-          ))}
-        </View>
+        <Pop delay={230}><SegMode mode={mode} onPick={(m) => { setMode(m); setMsg(null); }} labels={[t('Üye ol'), t('Giriş yap')]} /></Pop>
 
         {mode === 'up' && (
-          <>
+          <Pop key="name" origin="t" from={0.96}>
             <Text style={s.label}>{t('Adın')}</Text>
             <TextInput style={s.input} value={name} onChangeText={setName} placeholder={t('Diğer gezginler bu adı görür')}
               placeholderTextColor={C.muted} autoComplete="name" maxLength={30} returnKeyType="next" />
-          </>
+          </Pop>
         )}
         <Text style={s.label}>{t('E-posta')}</Text>
         <TextInput style={s.input} value={email} onChangeText={setEmail} placeholder="ornek@eposta.com" placeholderTextColor={C.muted}
@@ -78,7 +92,7 @@ export default function AuthScreen() {
         <TextInput style={s.input} value={pass} onChangeText={setPass} placeholder={t('En az 8 karakter')} placeholderTextColor={C.muted}
           secureTextEntry autoCapitalize="none" autoComplete={mode === 'up' ? 'new-password' : 'current-password'} onSubmitEditing={submit} returnKeyType="go" />
 
-        {msg && <Text style={[s.msg, { color: msg.ok ? C.ok : C.danger }]} accessibilityLiveRegion="polite">{msg.text}</Text>}
+        {msg && <Pop key={msg.text} origin="t" from={0.95}><Text style={[s.msg, { color: msg.ok ? C.ok : C.danger }]} accessibilityLiveRegion="polite">{msg.text}</Text></Pop>}
 
         <Pressable onPress={submit} disabled={busy} style={({ pressed }) => [s.go, (pressed || busy) && { opacity: 0.8 }]} accessibilityRole="button">
           {busy ? <ActivityIndicator color={C.onAccent} /> : <Text style={s.goTxt}>{mode === 'up' ? t('Hesap oluştur') : t('Giriş yap')}</Text>}
@@ -109,6 +123,7 @@ const s = StyleSheet.create({
   seg: { flexDirection: 'row', backgroundColor: C.line, borderRadius: R.md, padding: 4, marginTop: 28, marginBottom: 8 },
   segBtn: { flex: 1, paddingVertical: 10, borderRadius: R.sm, alignItems: 'center' },
   segOn: { backgroundColor: C.surface },
+  segPill: { position: 'absolute', left: 4, top: 4, bottom: 4, borderRadius: R.sm, backgroundColor: C.surface, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 4, elevation: 2 },
   segTxt: { fontSize: 15, fontWeight: '600', color: C.muted },
   segTxtOn: { color: C.ink },
   label: { fontSize: 13.5, fontWeight: '700', color: C.ink, marginTop: 14, marginBottom: 6 },

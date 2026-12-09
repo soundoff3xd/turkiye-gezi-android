@@ -43,7 +43,7 @@ export function DoubleTapHeart({ onDouble, children, style }: { onDouble: () => 
   const [burst, setBurst] = useState<{ x: number; y: number; k: number } | null>(null);
   return (
     <View style={style}>
-      <Pressable scale={false as any} onPress={(e: any) => {
+      <Pressable scale={false as any} style={style?.flex ? { flex: 1 } : undefined} onPress={(e: any) => {
         const n = Date.now();
         if (n - last.current < 300) { last.current = 0; setBurst({ x: e.nativeEvent.locationX, y: e.nativeEvent.locationY, k: n }); feel.tap(); onDouble(); }
         else last.current = n;
@@ -280,7 +280,7 @@ export function PulseRing({ color, size = 44, rings = 2, period = 1900 }: { colo
 }
 
 /* sekme çubuğu: seçili sekmenin altındaki çizgi yaylanarak kayar ve genişliği yeni sekmeye uyar */
-export function TabsBar<K extends string>({ items, value, onChange, style }: { items: [K, string][]; value: K; onChange: (k: K) => void; style?: any }) {
+export function TabsBar<K extends string>({ items, value, onChange, style, pill }: { items: [K, string][]; value: K; onChange: (k: K) => void; style?: any; pill?: boolean }) {
   const [lay, setLay] = useState<Record<string, { x: number; w: number }>>({});
   const x = useRef(new Animated.Value(0)).current, w = useRef(new Animated.Value(1)).current;
   const L = lay[value];
@@ -288,18 +288,21 @@ export function TabsBar<K extends string>({ items, value, onChange, style }: { i
     if (!L) return;
     Animated.parallel([
       Animated.spring(x, { toValue: L.x + L.w / 2 - 50, stiffness: 420, damping: 30, mass: 1, useNativeDriver: true }),
-      Animated.spring(w, { toValue: Math.max(0.2, (L.w - 16) / 100), stiffness: 420, damping: 30, mass: 1, useNativeDriver: true }),
+      Animated.spring(w, { toValue: Math.max(0.2, (L.w - (pill ? 0 : 16)) / 100), stiffness: 420, damping: 30, mass: 1, useNativeDriver: true }),
     ]).start();
   }, [L?.x, L?.w]); // eslint-disable-line
   return (
-    <Animated.ScrollView horizontal showsHorizontalScrollIndicator={false} style={[{ flexGrow: 0, borderBottomWidth: 1, borderBottomColor: C.line }, style]} accessibilityRole="tablist">
+    <Animated.ScrollView horizontal showsHorizontalScrollIndicator={false} style={[{ flexGrow: 0 }, !pill && { borderBottomWidth: 1, borderBottomColor: C.line }, style]} contentContainerStyle={pill ? { gap: 6 } : undefined} accessibilityRole="tablist">
+      {/* hap görünümü: seçili sekmenin arkasındaki koyu hap yaylanarak kayar ve genişliğe uyar */}
+      {pill && !!L && <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 100, borderRadius: 999, backgroundColor: C.solid, transform: [{ translateX: x }, { scaleX: w }] }} />}
       {items.map(([k, l]) => (
         <Pressable key={k} scale={false} onLayout={(e: any) => { const { x: lx, width: lw } = e.nativeEvent.layout; setLay((o) => (o[k]?.x === lx && o[k]?.w === lw ? o : { ...o, [k]: { x: lx, w: lw } })); }}
-          onPress={() => { if (k !== value) { feel.focus(); onChange(k); } }} style={{ paddingVertical: 11, paddingHorizontal: 12 }} accessibilityRole="tab" accessibilityState={{ selected: value === k }}>
-          <Text style={{ fontWeight: '800', color: value === k ? C.ink : C.muted }}>{l}</Text>
+          onPress={() => { if (k !== value) { feel.focus(); onChange(k); } }} style={pill ? { paddingVertical: 9, paddingHorizontal: 14, borderRadius: 999, borderWidth: 1, borderColor: value === k ? 'transparent' : C.chipLine } : { paddingVertical: 11, paddingHorizontal: 12 }}
+          accessibilityRole="tab" accessibilityState={{ selected: value === k }}>
+          <Text style={{ fontWeight: '800', color: value === k ? (pill ? '#FFFFFF' : C.ink) : C.muted }}>{l}</Text>
         </Pressable>
       ))}
-      {!!L && <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, bottom: 0, width: 100, height: 3, borderRadius: 2, backgroundColor: C.accent, transform: [{ translateX: x }, { scaleX: w }] }} />}
+      {!!L && !pill && <Animated.View pointerEvents="none" style={{ position: 'absolute', left: 0, bottom: 0, width: 100, height: 3, borderRadius: 2, backgroundColor: C.accent, transform: [{ translateX: x }, { scaleX: w }] }} />}
     </Animated.ScrollView>
   );
 }
