@@ -3,9 +3,11 @@ import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 import { Loader } from './Anim';
 import { useT } from '../i18n';
 import { b } from './common';
+import { supabase } from '../lib/supabase';
 import { C, R } from '../theme';
 
-/* Hava durumu: Open-Meteo (ücretsiz, anahtarsız). Bugün + sonraki 6 gün. */
+/* Hava durumu: MET Norway (CC BY 4.0, ticari kullanım serbest). İstek kendi sunucu fonksiyonumuzdan (Supabase 'weather') geçer;
+   fonksiyon önbellekler ve WMO koduna çevirir. Bugün + sonraki 6 gün. */
 type W = { now: { t: number; c: number }; days: { d: string; c: number; hi: number; lo: number; p: number | null }[] };
 const cache: Record<string, { at: number; w: W }> = {};
 export function wmo(c: number): [string, string] {
@@ -22,13 +24,9 @@ export function wmo(c: number): [string, string] {
 export async function getWeather(lat: number, lng: number): Promise<W> {
   const key = `${lat.toFixed(2)},${lng.toFixed(2)}`, hit = cache[key];
   if (hit && Date.now() - hit.at < 30 * 60e3) return hit.w;
-  const u = `https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(4)}&longitude=${lng.toFixed(4)}&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`;
-  const r = await fetch(u); if (!r.ok) throw new Error('weather');
-  const j = await r.json();
-  const w: W = {
-    now: { t: j.current.temperature_2m, c: j.current.weather_code },
-    days: (j.daily.time as string[]).map((d, i) => ({ d, c: j.daily.weather_code[i], hi: j.daily.temperature_2m_max[i], lo: j.daily.temperature_2m_min[i], p: j.daily.precipitation_probability_max?.[i] ?? null })),
-  };
+  const { data, error } = await supabase.functions.invoke('weather', { body: { lat: +lat.toFixed(4), lng: +lng.toFixed(4) } });
+  if (error || !data?.now || !Array.isArray(data?.days)) throw new Error('weather');
+  const w: W = { now: { t: +data.now.t, c: +data.now.c }, days: data.days.map((x: any) => ({ d: String(x.d), c: +x.c, hi: +x.hi, lo: +x.lo, p: x.p == null ? null : +x.p })) };
   cache[key] = { at: Date.now(), w }; return w;
 }
 export const getForecast = getWeather;
@@ -66,7 +64,7 @@ export default function Weather({ lat, lng }: { lat: number; lng: number }) {
                   </View>
                 ))}
               </ScrollView>
-              <Text style={[b.fine, { marginTop: 6 }]}>{t('Kaynak: Open-Meteo')}</Text>
+              <Text style={[b.fine, { marginTop: 6 }]}>{t('Kaynak: MET Norway')}</Text>
             </>
           )}
     </View>

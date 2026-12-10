@@ -325,7 +325,7 @@ export function DayWeather({ lat, lng, offset }: { lat: number; lng: number; off
       <View style={{ flex: 1 }}>
         <Text style={{ color: C.ink, fontWeight: '800' }}>{`${t(l)} · ${num(Math.round(d.hi))}° / ${num(Math.round(d.lo))}°`}</Text>
         {d.p != null && <Text style={{ color: C.muted, fontSize: 13 }}>{t('Yağış olasılığı %{1}', num(d.p))}</Text>}
-        {d.p != null && d.p >= 60 && <Text style={{ color: C.accent, fontSize: 13, fontWeight: '700' }}>{t('Yağmurlu görünüyor; kapalı mekânları bu güne koymayı düşün.')}</Text>}
+        {((d.p != null && d.p >= 60) || (d.c >= 61 && d.c !== 71 && d.c !== 73 && d.c !== 75 && d.c !== 77 && d.c !== 85 && d.c !== 86)) && <Text style={{ color: C.accent, fontSize: 13, fontWeight: '700' }}>{t('Yağmurlu görünüyor; kapalı mekânları bu güne koymayı düşün.')}</Text>}
       </View>
     </View>
   );
