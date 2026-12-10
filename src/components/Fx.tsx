@@ -306,3 +306,23 @@ export function TabsBar<K extends string>({ items, value, onChange, style, pill 
     </Animated.ScrollView>
   );
 }
+
+/* Pusula düğmesi: harita döndürülünce belirir, iğne kuzeyi gösterir; dokununca harita kuzeye döner */
+export function CompassBtn({ bearing, onPress, style }: { bearing: number; onPress: () => void; style?: any }) {
+  const nb = (((bearing || 0) % 360) + 540) % 360 - 180; // -180…180
+  const show = Math.abs(nb) > 2; // 2°'den fazla dönükse
+  const rot = useRef(new Animated.Value(-nb)).current;
+  useEffect(() => { Animated.spring(rot, { toValue: -nb, stiffness: 220, damping: 20, mass: 1, useNativeDriver: true }).start(); }, [nb, rot]);
+  if (!show) return null;
+  return (
+    <Pop from={0.5} style={style}>
+      <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="Kuzey"
+        style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: C.surface, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: C.line, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 4 }}>
+        <Animated.View style={{ alignItems: 'center', transform: [{ rotate: rot.interpolate({ inputRange: [-360, 360], outputRange: ['-360deg', '360deg'] }) }] }}>
+          <View style={{ width: 0, height: 0, borderLeftWidth: 6, borderRightWidth: 6, borderBottomWidth: 13, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderBottomColor: '#E5484D' }} />
+          <View style={{ width: 0, height: 0, borderLeftWidth: 6, borderRightWidth: 6, borderTopWidth: 13, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: C.muted }} />
+        </Animated.View>
+      </Pressable>
+    </Pop>
+  );
+}

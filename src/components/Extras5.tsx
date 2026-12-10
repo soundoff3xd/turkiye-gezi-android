@@ -603,7 +603,7 @@ export function TrailScreen({ id }: { id: string }) {
     <View style={{ flex: 1, backgroundColor: C.screen }}>
       <Header onBack={pop} title={x.n} />
       <View style={{ height: '40%' }}>
-        <Map dragPan touchZoom style={{ flex: 1 }} mapStyle={MAP_STYLE} logo={false} compass={false} touchPitch={false}>
+        <Map dragPan touchZoom style={{ flex: 1 }} mapStyle={MAP_STYLE} logo={false} compass={false} touchRotate touchPitch={false}>
           <Camera ref={cam} initialViewState={pts.length > 1 ? { bounds: [Math.min(pts[0][1], pts[1][1]), Math.min(pts[0][0], pts[1][0]), Math.max(pts[0][1], pts[1][1]), Math.max(pts[0][0], pts[1][0])], padding: { top: 40, right: 40, bottom: 40, left: 40 } } : { center: [center[1], center[0]], zoom: 9 }} />
           {geo && <GeoJSONSource id="trail" data={geo}><Layer type="line" id="trail-line" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': '#C0392B', 'line-width': 3.5 }} /></GeoJSONSource>}
           <GeoJSONSource id="trail-ends" data={ends}><Layer type="circle" id="trail-dot" paint={{ 'circle-radius': 7, 'circle-color': ['match', ['get', 'k'], 0, '#1E8E3E', '#C0392B'], 'circle-stroke-width': 2, 'circle-stroke-color': '#FFFFFF' }} /></GeoJSONSource>

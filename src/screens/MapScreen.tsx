@@ -14,7 +14,7 @@ import { useNav, useNavState, useToast } from '../lib/ui';
 import { REGIONS, catName, fold, type Place } from '../data/catalog';
 import PlaceSheet from '../components/PlaceSheet';
 import AccountMenu from '../components/AccountMenu';
-import { Pop, PulseRing, showPreview } from '../components/Fx';
+import { CompassBtn, Pop, PulseRing, showPreview } from '../components/Fx';
 import { FadeImage } from '../components/Anim';
 import { reduceMotion } from '../components/Tap';
 import { photoOf, photoSrc } from '../data/photos';
@@ -159,6 +159,17 @@ export default function MapScreen() {
   function fly(lng: number, lat: number) {
     cam.current?.flyTo({ center: [lng, lat], zoom: PLACE_ZOOM, duration: 900, padding: { top: topH, right: 0, left: 0, bottom: height * 0.5 } });
   }
+  /* fotoğraflı yer balonuna dokunma: hem işaretçinin kendi olayı hem de içteki düğme aynı işi yapar; iki kez çalışmasın diye kısa kilit */
+  const lmLast = useRef(0);
+  const [bearing, setBearing] = useState(0);
+  function lmPress(f: any) {
+    const now = Date.now(); if (now - lmLast.current < 450) return; lmLast.current = now;
+    if (f.properties.k === 'c') {
+      const ps = String(f.properties.ids).split(',').map((id: string) => places.find((x) => x.id === id)).filter(Boolean) as Place[];
+      const xs = ps.map((p) => p.lng), ys = ps.map((p) => p.lat);
+      feel.tap(); cam.current?.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: { top: topH + 40, right: 50, bottom: 140, left: 50 }, duration: 650 });
+    } else { const p = places.find((x) => x.id === f.properties.hid); if (p) select(p); }
+  }
   function select(p: Place) { Keyboard.dismiss(); feel.tap(); setSearching(false); setQ(''); setPin(null); setSel(p.id); fly(p.lng, p.lat); }
 
   // başka ekrandan "Haritada gör" gelince
@@ -188,10 +199,11 @@ export default function MapScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: MAP_STYLES[style][2] }}>
-      <Map ref={mapRef} dragPan touchZoom style={StyleSheet.absoluteFill} mapStyle={mapStyle as any} touchRotate={false} touchPitch={false} compass={false} logo={false}
+      <Map ref={mapRef} dragPan touchZoom style={StyleSheet.absoluteFill} mapStyle={mapStyle as any} touchRotate touchPitch={false} compass={false} logo={false}
         attribution attributionPosition={{ bottom: place ? 8 : insets.bottom + 8, left: 8 }}
-        onPress={() => { Keyboard.dismiss(); setSearching(false); setSel(null); setPin(null); }}
+        onPress={() => { if (Date.now() - lmLast.current < 450) return; Keyboard.dismiss(); setSearching(false); setSel(null); setPin(null); }}
         onRegionDidChange={(e: any) => {
+          const br = e?.nativeEvent?.bearing; if (typeof br === 'number' && Math.abs(br - bearing) > 1) setBearing(br);
           const z = e?.nativeEvent?.zoom;
           if (typeof z === 'number') { if (Math.floor(z) !== Math.floor(zoom)) setZoom(z); }
           else mapRef.current?.getZoom?.().then((v: number) => { if (Math.floor(v) !== Math.floor(zoom)) setZoom(v); }).catch(() => {});
@@ -230,14 +242,10 @@ export default function MapScreen() {
         {/* ünlü yerler (uzaktan da görünür): gerçek fotoğraflı baloncuklar; yaylanarak belirir, içinde başka yer varsa sayı rozeti */}
         {lmFeats.map((f: any) => (
           <Marker key={f.properties.hid} id={`lm-${f.properties.hid}`} lngLat={f.geometry.coordinates} anchor="bottom"
-            onPress={() => {
-              if (f.properties.k === 'c') {
-                const ps = String(f.properties.ids).split(',').map((id: string) => places.find((x) => x.id === id)).filter(Boolean) as Place[];
-                const xs = ps.map((p) => p.lng), ys = ps.map((p) => p.lat);
-                feel.tap(); cam.current?.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: { top: topH + 40, right: 50, bottom: 140, left: 50 }, duration: 650 });
-              } else { const p = places.find((x) => x.id === f.properties.hid); if (p) select(p); }
-            }}>
+            onPress={() => lmPress(f)}>
+            <Pressable onPress={() => lmPress(f)} hitSlop={6} accessibilityRole="button" accessibilityLabel={f.properties.hn}>
             <LandmarkPin id={f.properties.hid} name={f.properties.hn} count={f.properties.k === 'c' ? f.properties.n : 1} sel={sel === f.properties.hid} zoom={zoom} />
+            </Pressable>
           </Marker>
         ))}
         {/* canlı konum: nabız gibi atan mavi halka; seçili yer: vurgu renginde halka */}
@@ -286,6 +294,7 @@ export default function MapScreen() {
 
       {!place && (
         <Pop origin="br" from={0.6} style={s.tools} pointerEvents="box-none">
+          <CompassBtn bearing={bearing} onPress={() => { feel.tap(); cam.current?.easeTo({ bearing: 0, duration: 450 }); setBearing(0); }} style={{ alignSelf: 'center' }} />
           <Pressable onPress={() => setLayers((v) => !v)} style={[s.round, layers && { backgroundColor: C.solid }]} accessibilityRole="button" accessibilityLabel={t('Harita stili')} accessibilityState={{ expanded: layers }}>
             <Text style={{ fontSize: 19 }}>🗺</Text>
           </Pressable>

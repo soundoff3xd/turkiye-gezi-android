@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Linking, Modal, ScrollView, Share, StyleSheet, Text, TextInput, View, useWindowDimensions } from 'react-native';
 import { Pressable, reduceMotion } from '../components/Tap';
 import { Sheet, ThemedModal } from '../components/Sheet';
-import { Pop, PulseRing } from '../components/Fx';
+import { CompassBtn, Pop, PulseRing } from '../components/Fx';
 import { Atom, Loader } from '../components/Anim';
 import { feel } from '../lib/feel';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -46,6 +46,7 @@ export default function RouteScreen({ id, ids, stops: initStops, mode: initMode,
   const { pos, request } = useLocation();
   const { pop, push } = useNav();
   const cam = useRef<CameraRef>(null);
+  const [bearing, setBearing] = useState(0);
   const [stops, setStops] = useState<Stop[]>(() => (initStops && initStops.length ? initStops : (ids || (id ? [id] : [])).map((x) => byId(x)).filter(Boolean).map((p) => fromPlace(p!))).slice(0, MAX_STOPS));
   const multi = stops.length > 1;
   const [mode, setMode] = useState<Mode>((MODES.find((m) => m[0] === initMode)?.[0] as Mode) || 'driving-car');
@@ -179,7 +180,8 @@ export default function RouteScreen({ id, ids, stops: initStops, mode: initMode,
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
       {/* tam ekran harita; rota çizilerek belirir */}
-      <Map dragPan touchZoom style={StyleSheet.absoluteFill} mapStyle={MAP_STYLE} touchRotate={false} touchPitch={false} compass={false} logo={false}>
+      <Map dragPan touchZoom style={StyleSheet.absoluteFill} mapStyle={MAP_STYLE} touchRotate touchPitch={false} compass={false} logo={false}
+        onRegionDidChange={(e: any) => { const br = e?.nativeEvent?.bearing; if (typeof br === 'number' && Math.abs(br - bearing) > 1) setBearing(br); }}>
         <Camera ref={cam} initialViewState={xs.length > 1 ? { bounds: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], padding: { top: insets.top + 70, right: 40, bottom: height * 0.5, left: 40 } } : { center: [last.lng, last.lat], zoom: 12 }} />
         <GeoJSONSource id="route" data={drawn}>
           <Layer type="line" id="route-glow" layout={{ 'line-cap': 'round', 'line-join': 'round' }} paint={{ 'line-color': '#1F6FEB', 'line-width': 16, 'line-opacity': 0.18, 'line-blur': 4 }} />
@@ -201,6 +203,7 @@ export default function RouteScreen({ id, ids, stops: initStops, mode: initMode,
         </Pop>
         <Pressable onPress={share} style={s.fab} accessibilityRole="button" accessibilityLabel={t('Rotayı paylaş')}><Text style={[s.fabT, { fontSize: 19 }]}>↗</Text></Pressable>
       </View>
+      <CompassBtn bearing={bearing} onPress={() => { cam.current?.easeTo({ bearing: 0, duration: 450 }); setBearing(0); }} style={{ position: 'absolute', right: 14, top: insets.top + 66 }} />
       <Sheet snaps={[Math.round(208 + insets.bottom), Math.round(height * 0.5), Math.round(height * 0.88)]} initial={1}
         header={
           <View style={{ paddingHorizontal: 16 }}>

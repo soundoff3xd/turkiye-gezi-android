@@ -193,7 +193,7 @@ export default function NavScreen({ stops: initStops, mode, avoid = [] }: { stop
     <View style={{ flex: 1, backgroundColor: '#E9E5DC' }}>
       {/* haritaya dokunulduğu an takip bırakılır: kamera her saniye kullanıcıyı ortalamaya çalışıp sürüklemeyi geri almasın */}
       <View style={StyleSheet.absoluteFill} onTouchStart={() => { if (follow) setFollow(false); }}>
-      <Map dragPan touchZoom style={StyleSheet.absoluteFill} mapStyle={MAP_STYLE} compass={false} logo={false} touchPitch={false}
+      <Map dragPan touchZoom style={StyleSheet.absoluteFill} mapStyle={MAP_STYLE} compass={false} logo={false} touchRotate touchPitch={false}
         onRegionWillChange={(e: any) => { if (e?.nativeEvent?.userInteraction || e?.nativeEvent?.isUserInteraction) setFollow(false); }}>
         <Camera ref={cam} initialViewState={stops[0] ? { center: [stops[0].lng, stops[0].lat], zoom: 13 } : undefined} />
         <GeoJSONSource id="nav-route" data={left}>
