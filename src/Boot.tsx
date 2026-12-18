@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Appearance, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { applyThemeCfg, buildPalette, type ThemeCfg, type ThemeMode } from './theme';
+import { applyThemeCfg, type ThemeCfg, type ThemeMode } from './theme';
 import { setupFonts } from './lib/fonts';
 
 /* Önce kayıtlı tema tercihini okur, renkleri ve yazı tipini ayarlar, sonra uygulamayı yükler.
@@ -21,13 +21,12 @@ export async function saveThemeCfg(c: ThemeCfg) {
 }
 export default function Boot() {
   const [App, setApp] = useState<React.ComponentType | null>(null);
-  const [bg, setBg] = useState(Appearance.getColorScheme() === 'dark' ? '#11191C' : '#FBF8F1');
+  const bg = '#D3DADD'; // açılış videosunun ilk karesiyle aynı ton (yerel açılış ekranı da bu renkte)
   useEffect(() => {
     let live = true;
     readThemeCfg().then(async (cfg) => {
       const sysDark = Appearance.getColorScheme() === 'dark';
       applyThemeCfg(cfg, sysDark);
-      if (live) setBg(buildPalette(cfg, sysDark).palette.bg);
       await setupFonts(cfg.font || 'system', cfg.size || 1);
       // eslint-disable-next-line @typescript-eslint/no-var-requires
       const mod = require('../App');

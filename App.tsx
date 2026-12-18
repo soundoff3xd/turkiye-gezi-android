@@ -44,7 +44,7 @@ import { decodeRoute } from './src/lib/stops';
 import { checkForUpdate, install, later as updLater, openInBrowser, useAutoUpdateCheck, useUpdate, VERSION } from './src/lib/update';
 import { BADGES, earned } from './src/data/badges';
 import { Btn } from './src/components/common';
-import { Splash, StackHost, ThemeBg, TabIndicator, TabLayer, Loader } from './src/components/Anim';
+import { StackHost, ThemeBg, TabIndicator, TabLayer, Loader } from './src/components/Anim';
 import { C, isDark } from './src/theme';
 import ErrorBoundary from './src/components/ErrorBoundary';
 import { installCrashHandler, track } from './src/lib/telemetry';
@@ -53,6 +53,8 @@ import { parseLink } from './src/lib/share';
 import { usePush } from './src/lib/push';
 import { BadgeToastHost, showBadge, useIlMilestones } from './src/components/Cinema';
 import { BounceIcon, FlyHost, PreviewHost } from './src/components/Fx';
+import { DecoLogo } from './src/components/Brand';
+import LaleSplash, { SPLASH_BG } from './src/components/LaleSplash';
 
 installCrashHandler();
 
@@ -62,6 +64,7 @@ const MapM = React.memo(MapScreen), ExploreM = React.memo(ExploreScreen), Showca
 // haritalı ya da yazı yazılan ekranlarda üstten aşağı çekip kapatma kapalı (harita kaydırmasıyla karışmasın)
 const NO_DRAG = new Set<Route['name']>(['nav', 'route', 'paint', 'compose', 'suggest', 'feedback', 'trail', 'journal']);
 
+const DECO = 50; // alt çubuktaki süs logonun boyutu (px)
 const TABS: [Tab, string, string][] = [['map', '🗺', 'Harita'], ['explore', '🧭', 'Keşfet'], ['plan', '📋', 'Planla'], ['photos', '📷', 'Vitrin']];
 
 const ScreenM = React.memo(function Screen({ r }: { r: Route }) {
@@ -147,12 +150,15 @@ function Shell() {
         <TabLayer visible={tab === 'photos'} dir={dir}><ErrorBoundary label="photos" t={t}><ShowcaseM /></ErrorBoundary></TabLayer>
       </View>
       <View style={[s.tabs, { paddingBottom: insets.bottom + 6 }]} accessibilityRole="tablist">
-        <TabIndicator index={Math.max(0, order)} count={TABS.length} color={C.accent} />
-        {TABS.map(([k, icon, label]) => (
-          <Pressable key={k} onPress={() => { reset(); setTab(k); }} style={s.tab} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} accessibilityLabel={t(label)}>
+        <TabIndicator index={Math.max(0, order)} count={TABS.length} color={C.accent} gap={DECO + 14} gapAt={2} />
+        {TABS.map(([k, icon, label], i) => (
+          <React.Fragment key={k}>
+          {i === 2 && <View style={s.deco} pointerEvents="none" importantForAccessibility="no-hide-descendants"><DecoLogo size={DECO} /></View>}
+          <Pressable onPress={() => { reset(); setTab(k); }} style={s.tab} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} accessibilityLabel={t(label)}>
             <BounceIcon tab={k} on={tab === k}><Text style={{ fontSize: 20, opacity: tab === k ? 1 : 0.55 }}>{icon}</Text></BounceIcon>
             <Text style={[s.tabTxt, tab === k && { color: C.accent }]} numberOfLines={1}>{t(label)}</Text>
           </Pressable>
+          </React.Fragment>
         ))}
       </View>
       <StackHost stack={stack} onPop={pop} canDrag={(r: Route) => !NO_DRAG.has(r.name)} render={(r: Route) => <ErrorBoundary label={r.name} t={t}><ScreenM r={r} /></ErrorBoundary>} />
@@ -275,11 +281,10 @@ function Themed({ children }: { children: React.ReactNode }) {
 }
 
 function Root() {
-  const { t } = useT();
   const { ready, me } = useAuth();
   const prefs = usePrefs();
   if (!ready || !prefs.ready) {
-    return <Splash label={t('Türkiye Gezi Rehberi')} />;
+    return <View style={{ flex: 1, backgroundColor: SPLASH_BG }} />; // üstünde lale açılışı oynar
   }
   // ilk açılış: dil ve ilgi alanları
   if (!prefs.onboarded) return <Themed><OnboardingScreen /></Themed>;
@@ -298,6 +303,16 @@ function Root() {
   );
 }
 
+/* açılış videosu: giriş ve tercihler hazır olunca son kareye yetişip solar (her soğuk açılışta bir kez) */
+function SplashGate() {
+  const { t } = useT();
+  const { ready } = useAuth();
+  const prefs = usePrefs();
+  const [show, setShow] = React.useState(true);
+  if (!show) return null;
+  return <LaleSplash ready={ready && prefs.ready} label={t('Türkiye Gezi Rehberi')} onDone={() => setShow(false)} />;
+}
+
 export default function App() {
   return (
     <SafeAreaProvider>
@@ -306,6 +321,7 @@ export default function App() {
           <AuthProvider>
             <StatusBar style={isDark ? 'light' : 'dark'} />
             <Root />
+            <SplashGate />
           </AuthProvider>
         </PrefsProvider>
       </LangProvider>
@@ -317,6 +333,7 @@ const s = StyleSheet.create({
   tabs: { flexDirection: 'row', backgroundColor: C.bar, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.chipLine, paddingTop: 6 },
   tab: { flex: 1, alignItems: 'center', gap: 2, paddingVertical: 2 },
   tabTxt: { fontSize: 12, fontWeight: '700', color: C.muted },
+  deco: { width: DECO + 14, alignItems: 'center', justifyContent: 'center', marginTop: -4, marginBottom: -4 },
   dim: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   card: { backgroundColor: C.surface, borderRadius: 22, padding: 22, alignItems: 'center', alignSelf: 'stretch' },
 });

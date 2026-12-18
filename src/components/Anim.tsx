@@ -62,14 +62,16 @@ export function TabLayer({ visible, dir = 1, children }: { visible: boolean; dir
 export function ThemeBg() { return <Backdrop />; }
 
 /* Alt sekme çubuğunda seçili sekmenin altında kayan çizgi */
-export function TabIndicator({ index, count, color }: { index: number; count: number; color: string }) {
+export function TabIndicator({ index, count, color, gap = 0, gapAt = -1 }: { index: number; count: number; color: string; gap?: number; gapAt?: number }) {
   const { width } = useWindowDimensions();
   const x = useRef(new Animated.Value(index)).current;
   useEffect(() => { Animated.spring(x, { toValue: index, useNativeDriver: true, speed: 16, bounciness: 6 }).start(); }, [index, x]);
-  const w = width / count;
+  // gap: sekmelerin arasındaki süs logonun genişliği (gapAt. sekmeden önce)
+  const w = (width - gap) / count;
+  const pos = Array.from({ length: Math.max(2, count) }, (_, i) => i * w + (gapAt >= 0 && i >= gapAt ? gap : 0));
   return (
     <Animated.View pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, width: w, alignItems: 'center',
-      transform: [{ translateX: x.interpolate({ inputRange: [0, Math.max(1, count - 1)], outputRange: [0, w * Math.max(1, count - 1)] }) }] }}>
+      transform: [{ translateX: x.interpolate({ inputRange: pos.map((_, i) => i), outputRange: pos }) }] }}>
       <View style={{ width: Math.min(46, w * 0.5), height: 3, borderBottomLeftRadius: 3, borderBottomRightRadius: 3, backgroundColor: color }} />
     </Animated.View>
   );
