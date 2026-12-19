@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Image, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Ambient } from '../components/Backdrop';
 import { Pressable } from '../components/Tap';
@@ -22,6 +22,8 @@ import { DoubleTapHeart, Pop, TabsBar, flyTo } from '../components/Fx';
 import { peekOrigin } from '../components/Tap';
 import { photoOf } from '../data/photos';
 import { useTrip } from '../lib/trip';
+import { useMine } from '../lib/mine';
+import NoteBox from '../components/NoteBox';
 import { sharePlace } from '../lib/share';
 import { REGIONS, catName } from '../data/catalog';
 import { C, R } from '../theme';
@@ -43,6 +45,9 @@ export default function PlaceScreen({ id, initialTab = 'ov' }: { id: string; ini
   const heroH = Math.round(width * 0.58);
   const scrollY = useRef(new Animated.Value(0)).current;
   const titleOp = scrollY.interpolate({ inputRange: [heroH + 20, heroH + 70], outputRange: [0, 1], extrapolate: 'clamp' });
+  const { seen } = useMine();
+  const exists = !!byId(id);
+  useEffect(() => { if (exists) seen(id); }, [id, exists, seen]);
   const p = byId(id);
   if (!p) return <View style={{ flex: 1, backgroundColor: C.screen }}><Header onBack={pop} /><Empty title={t('Bu yer bulunamadı.')} /></View>;
   const s = stats(p.id), mine = posts.filter((x) => x.pid === p.id), media = mine.filter((x) => x.photo);
@@ -105,6 +110,7 @@ export default function PlaceScreen({ id, initialTab = 'ov' }: { id: string; ini
             <View style={b.box}><Text style={b.boxH}>{t('Konum')}</Text>
               <Text style={b.boxT}>{[p.il, p.semt, REGIONS[p.r] ? t(REGIONS[p.r] + ' Bölgesi') : ''].filter(Boolean).join(' · ')}</Text></View>
             {!!p.h && <View style={b.box}><Text style={b.boxH}>{t('Nasıl gidilir')}</Text><Text style={b.boxT}>{t(p.h)}</Text></View>}
+            <NoteBox id={p.id} />
             <SeasonBox p={p} />
             <SunBox p={p} />
             <PhotoSpotBox p={p} />

@@ -14,7 +14,7 @@ import { Modal } from 'react-native';
 import { C, R } from '../theme';
 import { TulipLogo } from '../components/Brand';
 
-/* Uygulama hesapsız kullanılamaz: açılışta bu ekran gelir */
+/* Açılışta (hesapsız devam edilebilir) ya da hesap isteyen bir işte pencere olarak gelir */
 /* Üye ol / Giriş yap seçici: seçili tarafın zemini yaylanarak kayar */
 function SegMode({ mode, onPick, labels }: { mode: 'up' | 'in'; onPick: (m: 'up' | 'in') => void; labels: [string, string] }) {
   const [w, setW] = useState(0);
@@ -32,7 +32,7 @@ function SegMode({ mode, onPick, labels }: { mode: 'up' | 'in'; onPick: (m: 'up'
   );
 }
 
-export default function AuthScreen() {
+export default function AuthScreen({ onGuest, reason, onClose }: { onGuest?: () => void; reason?: string; onClose?: () => void } = {}) {
   const { signIn, signUp } = useAuth();
   const insets = useSafeAreaInsets();
   const { t, lang } = useT();
@@ -70,9 +70,14 @@ export default function AuthScreen() {
     <KeyboardAvoidingView style={{ flex: 1, backgroundColor: C.screen }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <View pointerEvents="none" style={StyleSheet.absoluteFill}><Particles /></View>
       <ScrollView contentContainerStyle={[s.wrap, { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }]} keyboardShouldPersistTaps="handled">
-        <Pressable onPress={() => setLangOpen(true)} style={s.langBtn} accessibilityRole="button" accessibilityLabel={t('Dil')}>
-          <Text style={{ color: C.ink, fontWeight: '700' }}>{`🌐 ${LANGS[lang]}`}</Text>
-        </Pressable>
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 16 }}>
+          {onClose && <Pressable onPress={onClose} style={s.closeBtn} accessibilityRole="button" accessibilityLabel={t('Kapat')}><Text style={{ color: C.ink, fontSize: 18, fontWeight: '800' }}>✕</Text></Pressable>}
+          <View style={{ flex: 1 }} />
+          <Pressable onPress={() => setLangOpen(true)} style={[s.langBtn, { marginBottom: 0 }]} accessibilityRole="button" accessibilityLabel={t('Dil')}>
+            <Text style={{ color: C.ink, fontWeight: '700' }}>{`🌐 ${LANGS[lang]}`}</Text>
+          </Pressable>
+        </View>
+        {!!reason && <Pop origin="t" from={0.95}><View style={s.reason}><Text style={{ color: C.ink, fontWeight: '800', fontSize: 15 }}>{`🔒 ${t(reason)}`}</Text><Text style={{ color: C.muted, marginTop: 4, lineHeight: 20 }}>{t('Gezi listen, Gittim ve Favori işaretlerin hesabına taşınır.')}</Text></View></Pop>}
         <Pop from={0.4} style={{ alignSelf: 'center' }}><View style={s.logo}><TulipLogo size={64} /></View></Pop>
         <Pop delay={90}><Text style={s.title}>{t('Türkiye Gezi Rehberi')}</Text></Pop>
         <Pop delay={160}><Text style={s.sub}>{t('Gezilecek yerleri keşfet, gittiğin yerleri işaretle, deneyimlerini paylaş.')}</Text></Pop>
@@ -98,6 +103,12 @@ export default function AuthScreen() {
         <Pressable onPress={submit} disabled={busy} style={({ pressed }) => [s.go, (pressed || busy) && { opacity: 0.8 }]} accessibilityRole="button">
           {busy ? <ActivityIndicator color={C.onAccent} /> : <Text style={s.goTxt}>{mode === 'up' ? t('Hesap oluştur') : t('Giriş yap')}</Text>}
         </Pressable>
+        {onGuest && (
+          <Pressable onPress={onGuest} style={({ pressed }) => [s.guest, pressed && { opacity: 0.7 }]} accessibilityRole="button">
+            <Text style={s.guestTxt}>{t('Hesapsız devam et')}</Text>
+            <Text style={s.guestSub}>{t('Gezinme, liste ve rota hesapsız da çalışır; yorum ve fotoğraf için sonra hesap açabilirsin.')}</Text>
+          </Pressable>
+        )}
         <Text style={s.fine}>{t('Hesabın web sitesinde de geçerlidir.')}</Text>
         <Text style={s.fine}>
           {t('Devam ederek gizlilik politikasını kabul etmiş olursun.')}{' '}
@@ -117,6 +128,11 @@ export default function AuthScreen() {
 const s = StyleSheet.create({
   wrap: { paddingHorizontal: 24, maxWidth: 480, width: '100%', alignSelf: 'center' },
   langBtn: { alignSelf: 'flex-end', backgroundColor: C.surface, borderWidth: 1, borderColor: C.chipLine, borderRadius: R.pill, paddingHorizontal: 14, paddingVertical: 8, marginBottom: 16 },
+  closeBtn: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.surface, borderWidth: 1, borderColor: C.chipLine, alignItems: 'center', justifyContent: 'center' },
+  reason: { backgroundColor: C.soft, borderRadius: R.md, padding: 14, marginBottom: 16 },
+  guest: { alignItems: 'center', paddingVertical: 14, paddingHorizontal: 8, marginTop: 10, minHeight: 48 },
+  guestTxt: { color: C.accent, fontSize: 16, fontWeight: '800' },
+  guestSub: { color: C.muted, fontSize: 13, marginTop: 4, textAlign: 'center', lineHeight: 18 },
   logo: { width: 64, height: 64, alignItems: 'center', justifyContent: 'center', marginBottom: 20 },
   logoTxt: { color: C.onAccent, fontSize: 24, fontWeight: '800', letterSpacing: 1 },
   title: { fontSize: 30, fontWeight: '800', color: C.ink, fontFamily: Platform.select({ android: 'serif', ios: 'Georgia' }) },

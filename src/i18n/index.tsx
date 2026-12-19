@@ -3,6 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import site from './site.json';
 import extra from './app.json';
 import more20 from './more20.json';
+import qol from './qol.json';
 
 /* Web sitesiyle aynı çeviri sistemi: Türkçe metin anahtar, çeviriler 39 dilde dizi olarak
    (ilk 19 dil site.json/app.json'da, eklenen 20 dil more20.json'da).
@@ -26,6 +27,8 @@ for (const [k, arr] of Object.entries(more20 as Record<string, (string | null)[]
   while (base.length < 19) base.push(null);
   DICT[k] = base.concat(arr);
 }
+// 39 dilin hepsi tek dizide (ORDER sırasıyla)
+for (const [k, arr] of Object.entries(qol as Record<string, (string | null)[]>)) DICT[k] = arr;
 export const RTL = new Set(['ar', 'fa', 'he', 'ur']);
 
 function look(s: string, lang: string): string {

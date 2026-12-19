@@ -50,8 +50,9 @@ const Ctx = createContext<Store | null>(null);
 export const useStore = () => useContext(Ctx) as Store;
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
-  const { me } = useAuth();
+  const { me, requireAccount } = useAuth();
   const uid = me?.id ?? null;
+  const ask = (why: string) => { requireAccount(why); };
   const [community, setCommunity] = useState<Place[]>([]);
   const [over, setOver] = useState<Record<string, { lat: number | null; lng: number | null; closed: boolean }>>({});
   const [agg, setAgg] = useState<Record<string, Stats>>({});
@@ -138,6 +139,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
     setSugg(list); setMyVotes(votes); setMineToday(mine);
   }, []);
+  const GUEST_MINE = 'gezi-guest-mine';
+  const guestGet = async (): Promise<{ vs: string[]; fs: string[] }> => { try { const v = await AsyncStorage.getItem(GUEST_MINE); const x = v ? JSON.parse(v) : null; return { vs: Array.isArray(x?.vs) ? x.vs : [], fs: Array.isArray(x?.fs) ? x.fs : [] }; } catch { return { vs: [], fs: [] }; } };
   /* çevrimdışı sıra: internet yokken işaretlenen Gittim/Favori telefonda bekler, bağlantı gelince gönderilir */
   const qKey = () => `gezi-q-${uidRef.current}`;
   const qGet = async (): Promise<QOp[]> => { try { const v = await AsyncStorage.getItem(qKey()); return v ? JSON.parse(v) : []; } catch { return []; } };
@@ -158,7 +161,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     } finally { flushing.current = false; }
   }, []); // eslint-disable-line
   const loadMine = useCallback(async () => {
-    if (!uidRef.current) { setVisited(new Set()); setFaved(new Set()); return; }
+    if (!uidRef.current) {
+      // hesapsız: Gittim/Favori bu telefonda
+      const g = await guestGet(); setVisited(new Set(g.vs)); setFaved(new Set(g.fs)); return;
+    }
+    // hesapsızken işaretlenenleri hesaba taşı (girişten sonra bir kez)
+    const g = await guestGet();
+    if (g.vs.length || g.fs.length) {
+      const q = await qGet();
+      const add = [...g.vs.map((pid) => ({ kind: 'visits' as const, pid, on: true })), ...g.fs.map((pid) => ({ kind: 'favorites' as const, pid, on: true }))]
+        .filter((o) => !q.some((x) => x.kind === o.kind && x.pid === o.pid));
+      await qSet([...q, ...add]); await AsyncStorage.removeItem(GUEST_MINE).catch(() => {});
+    }
     await flush();
     const [v, f] = await Promise.all([supabase.from('visits').select('place_id'), supabase.from('favorites').select('place_id')]);
     if (v.error) throw v.error; if (f.error) throw f.error;
@@ -204,9 +218,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setAgg((m) => { const a = { ...(m[id] || EMPTY_STATS) }; a[field] = Math.max(0, a[field] + d); return { ...m, [id]: a }; });
 
   const toggle = useCallback(async (kind: 'visits' | 'favorites', placeId: string) => {
-    if (!uid) throw new Error('Giriş yap');
     const set = kind === 'visits' ? visited : faved, setSet = kind === 'visits' ? setVisited : setFaved, field = kind === 'visits' ? 'visits' : 'favs';
     const on = !set.has(placeId);
+    if (!uid) {
+      // hesapsız: yalnızca bu telefonda tut (giriş yapınca hesaba taşınır)
+      const next = new Set(set); on ? next.add(placeId) : next.delete(placeId); setSet(next);
+      const g = await guestGet(); g[kind === 'visits' ? 'vs' : 'fs'] = [...next];
+      await AsyncStorage.setItem(GUEST_MINE, JSON.stringify(g)).catch(() => {});
+      if (on) track(kind === 'visits' ? 'act:visit' : 'act:fav');
+      return on;
+    }
     const apply = (add: boolean) => { setSet((s) => { const n = new Set(s); add ? n.add(placeId) : n.delete(placeId); return n; }); bump(placeId, field, add ? 1 : -1); };
     apply(on);
     let error: any = null;
@@ -225,7 +246,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setter((s) => { const n = new Set(s); add ? n.add(id) : n.delete(id); return n; });
 
   const like = useCallback(async (rid: string) => {
-    if (!uid) return;
+    if (!uid) { ask('Beğenmek için giriş yap'); return; }
     const on = !liked.has(rid); flip(setLiked, rid, on);
     const { error } = on ? await supabase.from('review_likes').insert({ review_id: rid, user_id: uid }) : await supabase.from('review_likes').delete().eq('review_id', rid).eq('user_id', uid);
     if (error) { flip(setLiked, rid, !on); throw error; }
@@ -233,7 +254,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [uid, liked]);
 
   const photoLike = useCallback(async (rid: string) => {
-    if (!uid) return false;
+    if (!uid) { ask('Beğenmek için giriş yap'); return false; }
     const on = !plikes.has(rid); flip(setPlikes, rid, on);
     const { error } = on ? await supabase.from('photo_likes').insert({ review_id: rid, user_id: uid }) : await supabase.from('photo_likes').delete().eq('review_id', rid).eq('user_id', uid);
     if (error) { flip(setPlikes, rid, !on); throw error; }
@@ -242,7 +263,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [uid, plikes]);
 
   const reply = useCallback(async (rid: string, text: string) => {
-    if (!uid || !me) return;
+    if (!uid || !me) { ask('Yanıt yazmak için giriş yap'); return; }
     const t = text.trim(); if (!t) return;
     const { data, error } = await supabase.from('replies').insert({ review_id: rid, user_id: uid, body: t.slice(0, 500) }).select('id').single();
     if (error) throw error;
@@ -251,7 +272,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [uid, me]);
 
   const addReview = useCallback(async (placeId: string, rating: number, text: string, img: Picked | null) => {
-    if (!uid) return;
+    if (!uid) { ask('Yorum yazmak için giriş yap'); return; }
     const path = img ? await uploadImage(uid, img) : null;
     const { error } = await supabase.from('reviews').insert({ place_id: placeId, user_id: uid, rating, body: text.trim().slice(0, 1000), photo_path: path });
     if (error) { if (path) supabase.storage.from('photos').remove([path]).catch(() => {}); throw error; }
@@ -260,7 +281,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [uid, loadReviews, loadStats]);
 
   const addSuggestion = useCallback(async (f: { n: string; il: string; c: string; lat: number; lng: number; d: string; img: Picked }) => {
-    if (!uid) return;
+    if (!uid) { ask('Yer önermek için giriş yap'); return; }
     const path = await uploadImage(uid, f.img);
     const { error } = await supabase.from('suggestions').insert({
       user_id: uid, name: f.n.trim(), province: f.il, category: f.c, lat: f.lat, lng: f.lng, description: f.d.trim(), photo_path: path, region: regionOf(f.il, places),
@@ -271,7 +292,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, [uid, places, loadSuggestions]);
 
   const vote = useCallback(async (id: string, val: 1 | -1) => {
-    if (!uid) return 'ok' as const;
+    if (!uid) { ask('Oy vermek için giriş yap'); return 'ok' as const; }
     const before = sugg.find((x) => x.id === id);
     const { error } = await supabase.from('suggestion_votes').insert({ suggestion_id: id, user_id: uid, vote: val });
     if (error) throw error;
@@ -290,20 +311,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   /* şikâyet: 3 farklı kişi şikâyet edince içerik otomatik gizlenir (veritabanında) */
   const report = useCallback(async (type: ReportTarget, id: string, reason: string) => {
-    if (!uid) return;
+    if (!uid) { ask('Şikâyet etmek için giriş yap'); return; }
     const { error } = await supabase.from('reports').insert({ user_id: uid, target_type: type, target_id: id, reason });
     if (error) throw error;
     loadReviews().catch(() => {});
   }, [uid, loadReviews]);
   const sendFeedback = useCallback(async (f: { kind: FeedbackKind; rating: number | null; body: string; version: string }) => {
-    if (!uid) return;
+    if (!uid) { ask('Mesaj göndermek için giriş yap'); return; }
     const { error } = await supabase.from('feedback').insert({ user_id: uid, kind: f.kind, rating: f.rating, body: f.body.trim().slice(0, 2000), platform: 'android', version: f.version });
     if (error) throw error;
     track('act:feedback');
   }, [uid]);
   /* "bilgi yanlış": yer hakkında düzeltme önerisi → moderatör paneline düşer */
   const correct = useCallback(async (placeId: string, kind: CorrectionKind, note: string, lat?: number | null, lng?: number | null) => {
-    if (!uid) return;
+    if (!uid) { ask('Düzeltme önermek için giriş yap'); return; }
     const { error } = await supabase.from('corrections').insert({ place_id: placeId, kind, note: note.trim().slice(0, 600), lat: lat ?? null, lng: lng ?? null });
     if (error) throw error;
     track('act:correct');

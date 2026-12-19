@@ -239,6 +239,13 @@ function renderX() {
 
 const LIST = () => (XV && XV.kind === 'trip' && Array.isArray(XV.arg)) ? XV.arg : TRIP;
 let XV_city = null;
+let TRIPG = null, TRIPG_IDS = null;   // paylaşılan planın gün başına durak sayısı ve o plana ait liste
+function dayHead(i) {
+  if (!TRIPG || XV.arg !== TRIPG_IDS) return '';
+  let k = 0;
+  for (let d = 0; d < TRIPG.length; d++) { if (i === k && TRIPG[d]) return `<li class="dayh" style="list-style:none;font-weight:800;color:var(--accent);margin:12px 0 2px">${d + 1}. gün</li>`; k += TRIPG[d]; }
+  return '';
+}
 function tripHTML() {
   const temp = Array.isArray(XV.arg), items = LIST().map(byId).filter(Boolean);
   if (!items.length) return `<h1 class="xh">Gezi listem</h1><div class="box"><b>Gezi listen boş</b><p class="note">Yer kartlarındaki “Gezi listeme ekle” düğmesiyle gezmek istediğin yerleri buraya topla; uygulama hepsini tek rotada birleştirsin.</p>
@@ -259,8 +266,8 @@ function tripHTML() {
       ${R.data && !R.fromMe ? '<p class="note">Navigasyon için konum izni gerekiyor.</p>' : ''}
       <a class="btn" style="margin-top:8px;width:100%;box-sizing:border-box;height:40px;font-size:14px" href="${gmapsMulti(items, R.mode)}" target="_blank" rel="noopener">Google Haritalar’da aç</a></div>`;
   }
-  return `<h1 class="xh">${temp ? 'Gezi planı' : 'Gezi listem'}</h1><p class="count"><span>${items.length} durak</span> · <span>Kuş uçuşu toplam ${fmtDist(total)}</span></p>
-    <ol class="trip">${items.map((p, i) => `<li><span class="lnum">${i + 1}</span><button class="tname" data-a="pick" data-v="${p.id}"><b>${esc(p.n)}</b><span class="count"><span>${esc(p.il)}</span> · <span>${CATS[p.c] || ''}</span>${i ? ` · <span>${fmtDist(meters(items[i - 1].lat, items[i - 1].lng, p.lat, p.lng))}</span>` : ''}</span></button>
+  return `<h1 class="xh">${temp ? 'Gezi planı' : 'Gezi listem'}</h1><p class="count"><span>${items.length} durak</span>${temp && TRIPG && XV.arg === TRIPG_IDS ? ` · <span>${TRIPG.length} gün</span>` : ''} · <span>Kuş uçuşu toplam ${fmtDist(total)}</span></p>
+    <ol class="trip">${items.map((p, i) => `${dayHead(i)}<li><span class="lnum">${i + 1}</span><button class="tname" data-a="pick" data-v="${p.id}"><b>${esc(p.n)}</b><span class="count"><span>${esc(p.il)}</span> · <span>${CATS[p.c] || ''}</span>${i ? ` · <span>${fmtDist(meters(items[i - 1].lat, items[i - 1].lng, p.lat, p.lng))}</span>` : ''}</span></button>
       ${temp ? '' : `<button class="ib" data-a="tup" data-v="${p.id}" aria-label="Yukarı taşı" ${i ? '' : 'disabled'}>↑</button><button class="ib" data-a="tdown" data-v="${p.id}" aria-label="Aşağı taşı" ${i < items.length - 1 ? '' : 'disabled'}>↓</button><button class="ib" data-a="trm" data-v="${p.id}" aria-label="Listeden çıkar">✕</button>`}</li>`).join('')}</ol>
     <div class="acts">${!temp && items.length > 2 ? '<button class="btn" data-a="topt">⇅ <span>Sırayı en kısa yap</span></button>' : ''}${temp ? '<button class="btn" data-a="taddall">＋ <span>Gezi listeme ekle</span></button>' : ''}<button class="btn pri" data-a="troute">🧭 <span>Rotayı göster</span></button></div>
     ${rb}
@@ -350,17 +357,17 @@ const wmo = c => c === 0 ? ['☀️', 'Açık'] : c <= 2 ? ['⛅', 'Parçalı bu
 async function getWeather(p) {
   const k = p.lat.toFixed(2) + ',' + p.lng.toFixed(2), hit = WX[k];
   if (hit && Date.now() - hit.at < 30 * 60e3) return hit.w;
-  const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat.toFixed(4)}&longitude=${p.lng.toFixed(4)}&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`);
-  if (!r.ok) throw new Error('weather');
-  const j = await r.json();
-  const w = { now: { t: j.current.temperature_2m, c: j.current.weather_code }, days: j.daily.time.map((d, i) => ({ d, c: j.daily.weather_code[i], hi: j.daily.temperature_2m_max[i], lo: j.daily.temperature_2m_min[i], p: j.daily.precipitation_probability_max ? j.daily.precipitation_probability_max[i] : null })) };
+  if (!sb) throw new Error('weather');
+  const { data, error } = await sb.functions.invoke('weather', { body: { lat: +p.lat.toFixed(4), lng: +p.lng.toFixed(4) } });
+  if (error || !data || !data.now || !Array.isArray(data.days)) throw new Error('weather');
+  const w = { now: data.now, days: data.days };
   WX[k] = { at: Date.now(), w }; return w;
 }
 function wxHTML(w) {
   const day = (d, i) => { if (!i) return '<span>Bugün</span>'; try { return esc(new Date(d + 'T12:00:00').toLocaleDateString(window.LANG || 'tr', { weekday: 'short' })); } catch (_) { return d.slice(5); } };
   return `<b>Hava durumu</b><div class="wxnow"><span class="wxi" aria-hidden="true">${wmo(w.now.c)[0]}</span><span><span class="wxt">${fmt(Math.round(w.now.t))}°</span><br><span class="count">${wmo(w.now.c)[1]}</span></span></div>
     <div class="wxdays">${w.days.map((d, i) => `<div class="wxd" aria-label="${esc(wmo(d.c)[1])}, ${fmt(Math.round(d.hi))}° / ${fmt(Math.round(d.lo))}°"><span class="count">${day(d.d, i)}</span><span class="wxi" aria-hidden="true">${wmo(d.c)[0]}</span><b>${fmt(Math.round(d.hi))}°</b> <span class="count">${fmt(Math.round(d.lo))}°</span>${d.p != null && d.p >= 20 ? `<span class="wxp">💧 %${fmt(d.p)}</span>` : ''}</div>`).join('')}</div>
-    <p class="note" style="margin-top:6px">Kaynak: Open-Meteo</p>`;
+    <p class="note" style="margin-top:6px">Kaynak: MET Norway</p>`;
 }
 
 /* ===== yer kartı: gezi listesi, paylaş, hava durumu ===== */
@@ -455,7 +462,7 @@ const PRIVACY = [
   ['Kimler görebilir?', 'Adın, profil fotoğrafın, yorumların ve fotoğrafların herkese açıktır. E-posta adresin, gittiğin ve favorilediğin yerler yalnızca sana görünür. Geri bildirimlerini ve şikâyetlerini yalnızca sen ve moderatörler görebilir.'],
   ['Telefon bildirimleri', 'Telefonuna bildirim almayı kabul edersen, bildirim gönderebilmek için Firebase’in cihazına verdiği bildirim kimliği hesabınla birlikte saklanır. Çıkış yaptığında bu kimlik silinir. Bildirimleri istediğin zaman telefonunun ayarlarından kapatabilirsin.'],
   ['Gezi günlüğü ve erişilebilirlik bilgisi', 'Gezi günlüklerin yalnızca sana görünür; “Bağlantıyla paylaş”ı açarsan bağlantıyı bilen herkes görebilir. Bir yerin erişilebilirliği için yaptığın işaretleme, kimin yaptığı gösterilmeden toplam sayı olarak paylaşılır. Yeni hesapların ilk fotoğrafları yayınlanmadan önce bir moderatör tarafından kontrol edilir.'],
-  ['Nerede saklanıyor?', 'Veriler Supabase altyapısında saklanır ve şifreli bağlantıyla taşınır. Harita OpenFreeMap’ten, hava durumu Open-Meteo’dan alınır; bu servislere adın veya e-posta adresin gönderilmez.'],
+  ['Nerede saklanıyor?', 'Veriler Supabase altyapısında saklanır ve şifreli bağlantıyla taşınır. Harita OpenFreeMap’ten, hava durumu MET Norway’den alınır; bu servislere adın veya e-posta adresin gönderilmez.'],
   ['Hakların (KVKK)', '6698 sayılı Kişisel Verilerin Korunması Kanunu kapsamında verilerine erişme, düzeltilmesini ve silinmesini isteme hakkın var. Hesabını Profil sayfasındaki “Hesabı sil” düğmesiyle istediğin an kalıcı olarak silebilirsin; yorumların, fotoğrafların ve tüm kayıtların birlikte silinir.'],
   ['İletişim', 'Soruların ve taleplerin için uygulamadaki “Görüş ve öneri gönder” bölümünden bize yazabilirsin.'],
 ];

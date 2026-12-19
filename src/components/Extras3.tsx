@@ -33,7 +33,7 @@ const VK: { k: 'access' | 'kids' | 'pets'; ic: string; l: string; opts: [number,
 ];
 export function VisitorInfoBox({ p }: { p: Place }) {
   const { t, num } = useT();
-  const { me } = useAuth();
+  const { me, requireAccount } = useAuth();
   const [rows, setRows] = useState<{ val: number; user_id: string; kind: string }[] | null>(null);
   const [busy, setBusy] = useState(false);
   const load = useCallback(async () => {
@@ -43,7 +43,8 @@ export function VisitorInfoBox({ p }: { p: Place }) {
   useEffect(() => { load(); }, [load]);
   if (!rows) return null;
   async function vote(kind: string, v: number, mine?: number) {
-    if (!me || busy) return;
+    if (!me) { requireAccount('Bilgi eklemek için giriş yap'); return; }
+    if (busy) return;
     setBusy(true);
     if (mine === v) await supabase.from('place_access').delete().eq('place_id', p.id).eq('user_id', me.id).eq('kind', kind);
     else await supabase.from('place_access').upsert({ place_id: p.id, user_id: me.id, kind, val: v });
@@ -83,7 +84,7 @@ export function VisitorInfoBox({ p }: { p: Place }) {
 type Q = { id: string; user_id: string; body: string; created_at: string; hidden: boolean; profiles?: { name: string } | null; place_answers: { id: string; user_id: string; body: string; created_at: string; hidden: boolean; profiles?: { name: string } | null }[] };
 export function QATab({ p }: { p: Place }) {
   const { t, ago } = useT();
-  const { me } = useAuth();
+  const { me, requireAccount } = useAuth();
   const toast = useToast();
   const [list, setList] = useState<Q[] | null>(null);
   const [q, setQ] = useState('');
@@ -99,7 +100,8 @@ export function QATab({ p }: { p: Place }) {
   }, [p.id]);
   useEffect(() => { load(); }, [load]);
   async function ask() {
-    const body = q.trim(); if (!me || body.length < 5 || busy) return;
+    if (!me) { requireAccount('Soru sormak için giriş yap'); return; }
+    const body = q.trim(); if (body.length < 5 || busy) return;
     setBusy(true);
     const { error } = await supabase.from('place_questions').insert({ place_id: p.id, body: body.slice(0, 300) });
     setBusy(false);
@@ -107,7 +109,8 @@ export function QATab({ p }: { p: Place }) {
     track('act:question'); setQ(''); load(); toast('Sorun gönderildi');
   }
   async function answer(qid: string) {
-    const body = (ans[qid] || '').trim(); if (!me || !body || busy) return;
+    if (!me) { requireAccount('Yanıt yazmak için giriş yap'); return; }
+    const body = (ans[qid] || '').trim(); if (!body || busy) return;
     setBusy(true);
     const { error } = await supabase.from('place_answers').insert({ question_id: qid, body: body.slice(0, 500) });
     setBusy(false);

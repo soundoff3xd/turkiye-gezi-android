@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../i18n';
 import { C, R } from '../theme';
 import type { Stop } from './stops';
+import { useAuth } from './auth';
 
 /* Basit gezinme: alt sekmeler + üstte açılan ekran yığını (Android geri tuşu yığını kapatır) */
 export type Tab = 'map' | 'explore' | 'plan' | 'photos';
@@ -19,7 +20,7 @@ export type Route =
   | { name: 'nav'; stops: Stop[]; mode: string; avoid?: string[] }
   | { name: 'profile' }
   | { name: 'interests' }
-  | { name: 'trip'; shared?: string[] }
+  | { name: 'trip'; shared?: string[]; g?: number[] }
   | { name: 'recommend' }
   | { name: 'city'; il: string; subs: string[] }
   | { name: 'feedback' }
@@ -49,6 +50,11 @@ export type Route =
   | { name: 'fx' }
   | { name: 'prices' }
   | { name: 'journal'; id: string };
+const NEEDS_ACCOUNT: Partial<Record<Route['name'], string>> = {
+  compose: 'Yorum yazmak için giriş yap', suggest: 'Yer önermek için giriş yap', journals: 'Gezi günlüğü için giriş yap',
+  sharedTrips: 'Ortak liste için giriş yap', sharedTrip: 'Ortak liste için giriş yap', inbox: 'Bildirimler için giriş yap',
+  year: 'Özetini görmek için giriş yap', feedback: 'Mesaj göndermek için giriş yap', mod: 'Bu bölüm yalnızca moderatörler içindir.',
+};
 export type MapFocus = { id?: string; lat?: number; lng?: number; ts: number } | null;
 
 /* Gezinme iki parça: eylemler (hiç değişmez) ve durum (sekme, yığın, harita odağı).
@@ -76,7 +82,13 @@ export function UIProvider({ children }: { children: React.ReactNode }) {
   const [msg, setMsg] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const push = useCallback((r: Route) => setStack((s) => [...s, r]), []);
+  // hesap isteyen ekranlar: hesapsızken giriş penceresi açılır
+  const { requireAccount } = useAuth();
+  const push = useCallback((r: Route) => {
+    const why = NEEDS_ACCOUNT[r.name];
+    if (why && !requireAccount(why)) return;
+    setStack((s) => [...s, r]);
+  }, [requireAccount]);
   const pop = useCallback(() => setStack((s) => s.slice(0, -1)), []);
   const reset = useCallback(() => setStack([]), []);
   const showOnMap = useCallback((f: { id?: string; lat?: number; lng?: number }) => {

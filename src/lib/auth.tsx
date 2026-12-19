@@ -5,6 +5,7 @@ import { unregisterPush } from './push';
 import { readThemeCfg, saveThemeCfg } from '../Boot';
 import { publicUrl, uploadImage, type Picked } from './images';
 import { BAD_WORDS, fold } from '../data/catalog';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export type Me = { id: string; email: string; name: string; isMod: boolean; created: string; avPath: string | null; av: string | null };
 type AuthState = {
@@ -15,6 +16,13 @@ type AuthState = {
   signOut: () => Promise<void>;
   setAvatar: (img: Picked | null) => Promise<void>;
   deleteAccount: () => Promise<void>;
+  /* hesapsız kullanım: gezinme, liste, rota, Gittim/Favori telefonda; yorum, fotoğraf ve ortak işler için giriş istenir */
+  guest: boolean;
+  continueAsGuest: () => void;
+  /* hesap gerekiyorsa giriş penceresini açar ve false döner */
+  requireAccount: (reason?: string) => boolean;
+  ask: string | null;          // açık giriş penceresinin nedeni ('' = genel)
+  closeAsk: () => void;
 };
 const Ctx = createContext<AuthState | null>(null);
 export const useAuth = () => useContext(Ctx) as AuthState;
@@ -46,9 +54,20 @@ export const trError = (e: unknown) => {
   return /[çğıöşüÇĞİÖŞÜ]/.test(m) && m.length < 200 ? m : 'Bir hata oluştu, lütfen tekrar dene.';
 };
 
+const GUEST_KEY = 'gezi-guest';
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [ready, setReady] = useState(false);
+  const [authReady, setReady] = useState(false);
+  const [guestReady, setGuestReady] = useState(false);
   const [me, setMe] = useState<Me | null>(null);
+  const [guest, setGuest] = useState(false);
+  const [ask, setAsk] = useState<string | null>(null);
+  const ready = authReady && guestReady;
+  useEffect(() => { AsyncStorage.getItem(GUEST_KEY).then((v) => setGuest(v === '1')).catch(() => {}).finally(() => setGuestReady(true)); }, []);
+  useEffect(() => { if (me) setAsk(null); }, [me]);
+  const continueAsGuest = useCallback(() => { setGuest(true); AsyncStorage.setItem(GUEST_KEY, '1').catch(() => {}); }, []);
+  const meRef = React.useRef<Me | null>(null); meRef.current = me;
+  const requireAccount = useCallback((reason?: string) => { if (meRef.current) return true; setAsk(reason || ''); return false; }, []);
+  const closeAsk = useCallback(() => setAsk(null), []);
 
   const load = useCallback(async (session: Session | null) => {
     if (!session?.user) { setMe(null); setReady(true); return; }
@@ -80,7 +99,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [load]);
 
   const value: AuthState = {
-    ready, me,
+    ready, me, guest, continueAsGuest, requireAccount, ask, closeAsk,
     async signIn(email, password) {
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
       if (error) throw new Error(trError(error));

@@ -66,7 +66,7 @@ export async function setFollow(me: string, uid: string, on: boolean) {
 
 export function TravelerScreen({ id }: { id: string }) {
   const { t, num, lang } = useT();
-  const { me } = useAuth();
+  const { me, requireAccount } = useAuth();
   const { posts } = useStore();
   const toast = useToast();
   const { push } = useNav();
@@ -76,7 +76,7 @@ export function TravelerScreen({ id }: { id: string }) {
   useEffect(() => { load(); }, [load]);
   const theirs = useMemo(() => posts.filter((r) => r.uid === id && !r.hidden).slice(0, 20), [posts, id]);
   async function toggle() {
-    if (!me) { toast('Takip etmek için giriş yap'); return; }
+    if (!me) { requireAccount('Takip etmek için giriş yap'); return; }
     setBusy(true);
     try { await setFollow(me.id, id, !p?.i_follow); await load(); } catch (e) { toast(trError(e)); } finally { setBusy(false); }
   }
@@ -257,13 +257,14 @@ export function SharedTripScreen({ id }: { id: string }) {
 /* yer sayfasından ortak listeye ekle */
 export function AddToShared({ placeId, open, onClose }: { placeId: string; open: boolean; onClose: () => void }) {
   const { t } = useT();
-  const { me } = useAuth();
+  const { me, requireAccount } = useAuth();
   const { push } = useNav();
   const toast = useToast();
   const [list, setList] = useState<STrip[] | null>(null);
-  useEffect(() => { if (open) myTrips().then(setList, () => setList([])); }, [open]);
+  useEffect(() => { if (open && !me) { onClose(); requireAccount('Ortak liste için giriş yap'); return; } if (open) myTrips().then(setList, () => setList([])); }, [open]); // eslint-disable-line
   async function pick(tr: STrip) {
-    const { error } = await supabase.from('shared_trip_items').insert({ trip_id: tr.id, place_id: placeId, added_by: me!.id });
+    if (!me) return;
+    const { error } = await supabase.from('shared_trip_items').insert({ trip_id: tr.id, place_id: placeId, added_by: me.id });
     if (error && error.code !== '23505') toast(/trip_full/.test(error.message) ? 'Liste dolu (en fazla 50 yer).' : trError(error));
     else toast('{1} listesine eklendi', tr.title);
     onClose();

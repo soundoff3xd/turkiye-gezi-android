@@ -24,7 +24,7 @@ type PTab = 'visited' | 'faved' | 'posts' | 'sugg';
 export default function ProfileScreen() {
   const { t, num, lang } = useT();
   const insets = useSafeAreaInsets();
-  const { me, signOut, setAvatar, deleteAccount } = useAuth();
+  const { me, signOut, setAvatar, deleteAccount, requireAccount } = useAuth();
   const { visited, faved, posts, sugg, byId, places } = useStore();
   const { push, pop } = useNav();
   const { interests } = usePrefs();
@@ -32,7 +32,34 @@ export default function ProfileScreen() {
   const toast = useToast();
   const [tab, setTab] = useState<PTab>('visited');
   const [busy, setBusy] = useState(false);
-  if (!me) return null;
+  if (!me) {
+    // hesapsız: telefondaki işaretler + hesap açmanın getirdikleri
+    const guestList = (ids: Set<string>) => [...ids].map((id) => byId(id)).filter(Boolean).slice(0, 30).map((p) => <PlaceRow key={p!.id} p={p!} onPress={() => push({ name: 'place', id: p!.id })} />);
+    return (
+      <View style={{ flex: 1, backgroundColor: C.screen }}>
+        <PageScroll onBack={pop} title={t('Profilim')} style={{ flex: 1 }} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 28 }}>
+          <View style={[b.box, { marginTop: 0 }]}>
+            <Text style={[b.h2, { fontSize: 20 }]}>{t('Hesapsız kullanıyorsun')}</Text>
+            <Text style={{ color: C.muted, marginTop: 6, lineHeight: 21 }}>{t('Gezi listen, notların, Gittim ve Favori işaretlerin bu telefonda saklanıyor. Hesap açarsan hepsi hesabına taşınır ve şunları da yapabilirsin:')}</Text>
+            {['✍️ Yorum yaz ve puan ver', '📷 Fotoğraf paylaş', '📔 Gezi günlüğü tut', '👥 Arkadaşlarınla ortak liste', '🔔 Yanıt ve beğeni bildirimleri', '📱 Her telefonda ve web sitesinde aynı hesap'].map((x) => (
+              <Text key={x} style={{ color: C.ink, marginTop: 8, fontSize: 15 }}>{t(x)}</Text>
+            ))}
+            <Btn kind="pri" label={t('Hesap aç ya da giriş yap')} onPress={() => requireAccount('')} style={{ marginTop: 16 }} />
+          </View>
+          <Text style={[b.boxH, { marginTop: 18 }]}>{t('Gittiklerim ({1})', num(visited.size))}</Text>
+          {visited.size ? guestList(visited) : <Text style={b.fine}>{t('Henüz gittiğin bir yer işaretlemedin.')}</Text>}
+          <Text style={[b.boxH, { marginTop: 18 }]}>{t('Favorilerim ({1})', num(faved.size))}</Text>
+          {faved.size ? guestList(faved) : <Text style={b.fine}>{t('Henüz favorin yok.')}</Text>}
+          {([['settings', '⚙️', 'Ayarlar'], ['interests', '✨', 'İlgi alanlarım'], ['trip', '🧳', 'Gezi listem'], ['privacy', '🔒', 'Gizlilik ve KVKK']] as ['settings' | 'interests' | 'trip' | 'privacy', string, string][]).map(([k, i, l]) => (
+            <Pressable key={k} onPress={() => push({ name: k })} style={[b.card, { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }]} accessibilityRole="button">
+              <Text style={{ fontWeight: '700', color: C.ink }}>{`${i}  ${t(l)}`}</Text><Text style={{ color: C.muted }}>›</Text>
+            </Pressable>
+          ))}
+          <Text style={[b.fine, { textAlign: 'center' }]}>{t('Sürüm {1}', VERSION)}</Text>
+        </PageScroll>
+      </View>
+    );
+  }
 
   const mine = posts.filter((p) => p.uid === me.id), mySugg = sugg.filter((g) => g.uid === me.id);
   const points = visited.size + mine.length * 3 + mySugg.filter((g) => g.state === 'ok').length * 10;

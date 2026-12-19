@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { ActivityIndicator, Linking, Modal, StyleSheet, Text, View } from 'react-native';
-import { SpringModal } from './src/components/Sheet';
+import { SpringModal, ThemedModal } from './src/components/Sheet';
 import { Pressable } from './src/components/Tap';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { StatusBar } from 'expo-status-bar';
@@ -37,7 +37,10 @@ import InboxScreen from './src/screens/InboxScreen';
 import JournalScreen, { JournalsScreen } from './src/screens/JournalScreen';
 import { PhrasesScreen, RoutesScreen } from './src/components/Extras2';
 import { FestivalScreen, HelpScreen, PlanScreen } from './src/components/Extras3';
-import { TripProvider } from './src/lib/trip';
+import { TripProvider, useTrip } from './src/lib/trip';
+import { MineProvider } from './src/lib/mine';
+import { scheduleTripReminders } from './src/lib/remind';
+import { useHours } from './src/components/Extras4';
 import { EmergencyScreen, FxScreen, PricesScreen } from './src/components/Extras4';
 import { BlueFlagScreen, CollectionScreen, CollectionsScreen, PackingScreen, QuizScreen, SharedTripScreen, SharedTripsScreen, TrailScreen, TrailsScreen, TravelerScreen, YearScreen, joinShared } from './src/components/Extras5';
 import { decodeRoute } from './src/lib/stops';
@@ -78,7 +81,7 @@ const ScreenM = React.memo(function Screen({ r }: { r: Route }) {
     case 'support': return <SupportScreen />;
     case 'route': return <RouteScreen id={r.id} ids={r.ids} stops={r.stops} mode={r.mode} avoid={r.avoid} />;
     case 'nav': return <NavScreen stops={r.stops} mode={r.mode} avoid={r.avoid} />;
-    case 'trip': return <TripScreen shared={r.shared} />;
+    case 'trip': return <TripScreen shared={r.shared} g={r.g} />;
     case 'recommend': return <RecommendScreen />;
     case 'city': return <CityScreen il={r.il} subs={r.subs} />;
     case 'feedback': return <FeedbackScreen />;
@@ -136,10 +139,12 @@ function Shell() {
   }, [start, setTab, clearStart]);
   useBadgeToasts();
   useIlMilestones();
-  useInboxPoll(true);
+  const { me } = useAuth();
+  useInboxPoll(!!me);
   useDeepLinks();
   usePushOpen();
   useAutoUpdateCheck();
+  useTripReminders();
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
       <View style={{ flex: 1 }}>
@@ -166,7 +171,34 @@ function Shell() {
       <PreviewHost />
       <BadgeToastHost />
       <UpdateModal />
+      <AuthAsk />
     </View>
+  );
+}
+
+/* gezi planı değişince telefonun kendi hatırlatmalarını yeniden kur (sabah planı, kapanış, namaz vakti) */
+function useTripReminders() {
+  const trip = useTrip();
+  const { byId, loading } = useStore();
+  const hours = useHours();
+  const { t } = useT();
+  const key = JSON.stringify([trip.remind, trip.start, trip.days, trip.ids, trip.ids.map(trip.dayOf), !!hours]);
+  useEffect(() => {
+    if (loading) return;
+    const h = setTimeout(() => {
+      scheduleTripReminders({ enabled: trip.remind, start: trip.start, days: trip.days, idsOfDay: trip.idsOfDay, byId, hours, t }).catch(() => {});
+    }, 1500);
+    return () => clearTimeout(h);
+  }, [key, loading]); // eslint-disable-line
+}
+
+/* hesapsız kullanımda hesap isteyen bir işe dokununca: giriş / üye ol penceresi */
+function AuthAsk() {
+  const { ask, closeAsk, me } = useAuth();
+  return (
+    <ThemedModal visible={ask !== null && !me} onRequestClose={closeAsk}>
+      <AuthScreen reason={ask || undefined} onClose={closeAsk} />
+    </ThemedModal>
   );
 }
 
@@ -223,6 +255,7 @@ function usePushOpen() {
 /* site bağlantıları uygulamada açılır: ?yer=… yer kartı, ?gezi=… paylaşılan gezi listesi */
 function useDeepLinks() {
   const { push } = useNav();
+  const { requireAccount } = useAuth();
   const toast = useToast();
   const { byId, loading } = useStore();
   const pending = useRef<string | null>(null);
@@ -230,10 +263,11 @@ function useDeepLinks() {
     if (!url) return;
     const l = parseLink(url); if (!l) return;
     track('act:open_link');
+    if (l.ortak && !requireAccount('Ortak liste için giriş yap')) return;
     if (l.ortak) { const o = l.ortak; joinShared(o.id, o.k).then((r) => { toast(r.already ? 'Bu listeye zaten katıldın' : '{1} listesine katıldın', r.title); push({ name: 'sharedTrip', id: o.id }); }, (e) => toast(trError(e))); }
     else if (l.rota) { const d = decodeRoute(l.rota.r, l.rota.m, l.rota.k, byId); if (d.stops.length) push({ name: 'route', stops: d.stops, mode: d.mode, avoid: d.avoid }); }
     else if (l.gunluk) push({ name: 'journal', id: l.gunluk });
-    else if (l.gezi && l.gezi.length) push({ name: 'trip', shared: l.gezi.filter((id) => !!byId(id)) });
+    else if (l.gezi && l.gezi.length) { const ok = l.gezi.filter((id) => !!byId(id)); push({ name: 'trip', shared: ok, g: ok.length === l.gezi.length ? l.g : undefined }); }
     else if (l.yer && byId(l.yer)) push({ name: 'place', id: l.yer });
   };
   useEffect(() => {
@@ -281,22 +315,24 @@ function Themed({ children }: { children: React.ReactNode }) {
 }
 
 function Root() {
-  const { ready, me } = useAuth();
+  const { ready, me, guest, continueAsGuest } = useAuth();
   const prefs = usePrefs();
   if (!ready || !prefs.ready) {
     return <View style={{ flex: 1, backgroundColor: SPLASH_BG }} />; // üstünde lale açılışı oynar
   }
   // ilk açılış: dil ve ilgi alanları
   if (!prefs.onboarded) return <Themed><OnboardingScreen /></Themed>;
-  // Hesap olmadan uygulama kullanılamaz
-  if (!me) return <Themed><AuthScreen /></Themed>;
+  // hesap ya da hesapsız devam seçilmediyse giriş ekranı
+  if (!me && !guest) return <Themed><AuthScreen onGuest={continueAsGuest} /></Themed>;
   return (
     <StoreProvider>
       <LocationProvider>
         <TripProvider>
-          <UIProvider>
-            <Shell />
-          </UIProvider>
+          <MineProvider>
+            <UIProvider>
+              <Shell />
+            </UIProvider>
+          </MineProvider>
         </TripProvider>
       </LocationProvider>
     </StoreProvider>

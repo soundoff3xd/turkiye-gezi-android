@@ -110,3 +110,12 @@ export function stateText(st: OpenState, t: (s: string, ...a: any[]) => string, 
   return { txt: `${t('Kapalı')} · ${when}`, tone: 'bad' };
 }
 export const DAY_NAMES = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+
+/* bir takvim gününün açık aralıkları (Türkiye saati, dakika); y-a-g yerel tarih. Bilinmiyorsa null */
+export function spansOn(raw: string, y: number, m: number, d: number): [number, number][] | null {
+  const r = parseOH(raw);
+  if (!r) return null;
+  if (r === 'always') return [[0, 1440]];
+  const wd = (new Date(Date.UTC(y, m, d)).getUTCDay() + 6) % 7;
+  return spansFor(r, wd, m);
+}

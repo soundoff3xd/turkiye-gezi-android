@@ -18,11 +18,10 @@ export default function AccountMenu({ size = 50, top }: { size?: number; top?: n
   const { height } = useWindowDimensions();
   const { visited, faved } = useStore();
   const insets = useSafeAreaInsets();
-  const { me, signOut } = useAuth();
+  const { me, signOut, requireAccount } = useAuth();
   const { push } = useNav();
   const [open, setOpen] = useState(false);
   const unread = useUnread();
-  if (!me) return null;
   const topY = top ?? insets.top + 66, maxH = Math.max(220, height - topY - insets.bottom - 170);
   // kısa menü: ayar türü her şey "Ayarlar" ekranında; burada hesap ve destek işleri kalır
   const groups: [string, string, () => void, string?][][] = [
@@ -35,14 +34,14 @@ export default function AccountMenu({ size = 50, top }: { size?: number; top?: n
       ['🆘', 'Acil durum', () => push({ name: 'emergency' })],
       ['💬', 'Görüş ve öneri gönder', () => push({ name: 'feedback' })],
       ['⟳', 'Güncellemeleri denetle', () => checkForUpdate(), VERSION],
-      ...(me.isMod ? [['🛡', 'Moderatör paneli', () => push({ name: 'mod' })] as [string, string, () => void]] : []),
+      ...(me?.isMod ? [['🛡', 'Moderatör paneli', () => push({ name: 'mod' })] as [string, string, () => void]] : []),
       ['♥', 'Bize destek olun', () => push({ name: 'support' })],
     ],
   ];
   return (
     <>
       <Pressable onPress={() => setOpen(true)} style={[s.btn, { width: size, height: size, borderRadius: size / 2 }]} accessibilityRole="button" accessibilityLabel={t('Hesabım')}>
-        <Avatar name={me.name} url={me.av} size={size - 6} />
+        <Avatar name={me ? me.name : '?'} url={me ? me.av : null} size={size - 6} />
         {unread > 0 && <View style={s.dot}><Text style={s.dotTxt}>{unread > 9 ? '9+' : unread}</Text></View>}
       </Pressable>
       <Menu open={open} onClose={() => setOpen(false)} topY={topY}>
@@ -50,9 +49,9 @@ export default function AccountMenu({ size = 50, top }: { size?: number; top?: n
           <>
             {/* üst: büyük profil kartı, gezi sayıları */}
             <Pressable onPress={() => close(() => push({ name: 'profile' }))} style={s.head} accessibilityRole="button">
-              <Avatar name={me.name} url={me.av} size={46} />
+              <Avatar name={me ? me.name : '?'} url={me ? me.av : null} size={46} />
               <View style={{ flex: 1 }}>
-                <Text style={s.name} numberOfLines={1}>{me.name}</Text>
+                <Text style={s.name} numberOfLines={1}>{me ? me.name : t('Misafir: hesap aç')}</Text>
                 <Text style={s.mail} numberOfLines={1}>{`📍 ${t('{1} yer', num(visited.size))}  ·  ♥ ${num(faved.size)}`}</Text>
               </View>
               <Text style={{ color: C.muted, fontSize: 20 }}>›</Text>
@@ -77,10 +76,17 @@ export default function AccountMenu({ size = 50, top }: { size?: number; top?: n
               ))}
             </ScrollView>
             <Row i={9}>
-              <Pressable onPress={() => close(() => signOut())} style={({ pressed }: any) => [s.item, s.out, pressed && { backgroundColor: C.line }]} accessibilityRole="button">
-                <View style={s.iconBox}><Text style={[s.icon, { color: C.danger }]}>↪</Text></View>
-                <Text style={[s.label, { color: C.danger }]}>{t('Çıkış yap')}</Text>
-              </Pressable>
+              {me ? (
+                <Pressable onPress={() => close(() => signOut())} style={({ pressed }: any) => [s.item, s.out, pressed && { backgroundColor: C.line }]} accessibilityRole="button">
+                  <View style={s.iconBox}><Text style={[s.icon, { color: C.danger }]}>↪</Text></View>
+                  <Text style={[s.label, { color: C.danger }]}>{t('Çıkış yap')}</Text>
+                </Pressable>
+              ) : (
+                <Pressable onPress={() => close(() => requireAccount(''))} style={({ pressed }: any) => [s.item, s.out, pressed && { backgroundColor: C.line }]} accessibilityRole="button">
+                  <View style={s.iconBox}><Text style={[s.icon, { color: C.accent }]}>👤</Text></View>
+                  <Text style={[s.label, { color: C.accent }]}>{t('Hesap aç ya da giriş yap')}</Text>
+                </Pressable>
+              )}
             </Row>
           </>
         )}

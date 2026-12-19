@@ -191,10 +191,12 @@ async function shareLink(url, title, text) {
   let raw = null; try { raw = new URLSearchParams(location.search).get('gezi'); } catch (_) { }
   if (!raw) return;
   const ids = raw.split(',').map(x => x.trim()).filter(x => /^[a-z0-9_-]{1,64}$/i.test(x)).slice(0, 24);
+  // gün gün planlı paylaşım: &g=2,3 (gün başına durak sayısı)
+  let g = null; try { g = (new URLSearchParams(location.search).get('g') || '').split(',').map(x => parseInt(x, 10)).filter(x => x >= 0 && x <= 24).slice(0, 14); } catch (_) { }
   let n = 0;
   const go = () => {
     const ok = ids.filter(id => byId(id));
-    if (ok.length || n++ >= 20) { if (ok.length) { track('act:open_link'); showX('trip', ok); toast('Seninle bir gezi listesi paylaşıldı'); } try { history.replaceState(null, '', location.pathname); } catch (_) { } }
+    if (ok.length || n++ >= 20) { if (ok.length) { track('act:open_link'); TRIPG = g && g.length > 1 && ok.length === ids.length && g.reduce((a, b) => a + b, 0) === ok.length ? g : null; TRIPG_IDS = ok; showX('trip', ok); toast('Seninle bir gezi listesi paylaşıldı'); } try { history.replaceState(null, '', location.pathname); } catch (_) { } }
     else setTimeout(go, 500);
   };
   setTimeout(go, 600);

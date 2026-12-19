@@ -19,6 +19,7 @@ import { FadeImage } from '../components/Anim';
 import { reduceMotion } from '../components/Tap';
 import { photoOf, photoSrc } from '../data/photos';
 import { feel } from '../lib/feel';
+import { useMine } from '../lib/mine';
 import { C, R, isDark, shadow } from '../theme';
 
 /* Web sitesindeki gerçek haritanın aynısı: OpenFreeMap (ücretsiz, anahtarsız) */
@@ -83,6 +84,7 @@ export default function MapScreen() {
   const [reg, setReg] = useState(-1);
   const [q, setQ] = useState('');
   const [searching, setSearching] = useState(false);
+  const my = useMine();
   const [sel, setSel] = useState<string | null>(null);
   const [pin, setPin] = useState<[number, number] | null>(null);
   const [style, setStyle] = useState(isDark ? 'dark' : 'std');
@@ -170,7 +172,7 @@ export default function MapScreen() {
       feel.tap(); cam.current?.fitBounds([Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)], { padding: { top: topH + 40, right: 50, bottom: 140, left: 50 }, duration: 650 });
     } else { const p = places.find((x) => x.id === f.properties.hid); if (p) select(p); }
   }
-  function select(p: Place) { Keyboard.dismiss(); feel.tap(); setSearching(false); setQ(''); setPin(null); setSel(p.id); fly(p.lng, p.lat); }
+  function select(p: Place) { if (q.trim().length >= 2) my.addSearch(q); Keyboard.dismiss(); feel.tap(); setSearching(false); setQ(''); setPin(null); setSel(p.id); fly(p.lng, p.lat); }
 
   // başka ekrandan "Haritada gör" gelince
   useEffect(() => {
@@ -280,6 +282,26 @@ export default function MapScreen() {
                   </Pop>
                 )} />
             ) : <View style={{ padding: 16, alignItems: 'center' }}><Text style={{ fontSize: 30 }}>🔍</Text><Text style={[s.resSub, { marginTop: 4 }]}>{t('Sonuç bulunamadı.')}</Text></View>}
+          </Pop>
+        ) : searching && (my.searches.length > 0 || my.recent.length > 0) ? (
+          /* kutu boşken: son aramalar ve son baktıkların */
+          <Pop origin="t" from={0.96} style={s.results}>
+            <ScrollView keyboardShouldPersistTaps="handled">
+              {my.searches.length > 0 && (
+                <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, padding: 10 }}>
+                  {my.searches.map((x) => (
+                    <Pressable key={x} onPress={() => setQ(x)} onLongPress={() => my.dropSearch(x)} style={[s.chip, { marginRight: 0 }]} accessibilityRole="button" accessibilityHint={t('Silmek için basılı tut')}>
+                      <Text style={s.chipTxt}>{`🕘 ${x}`}</Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              )}
+              {my.recent.map((id) => places.find((x) => x.id === id)).filter(Boolean).slice(0, 6).map((p) => (
+                <Pressable key={p!.id} onPress={() => select(p!)} style={({ pressed }: any) => [s.res, pressed && { backgroundColor: C.line }]}>
+                  <Text style={s.resName}>{`↺ ${p!.n}`}</Text><Text style={s.resSub}>{`${p!.il} · ${t(catName(p!.c))}`}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
           </Pop>
         ) : (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips} keyboardShouldPersistTaps="handled">

@@ -17,6 +17,7 @@ import { inSeason } from '../lib/season';
 import { WeatherPicks } from '../components/Extras';
 import { isOpenNow, useHours } from '../components/Extras4';
 import { useTrip } from '../lib/trip';
+import { useMine } from '../lib/mine';
 import { photoOf } from '../data/photos';
 import { CinemaHero } from '../components/Cinema';
 import { Ambient } from '../components/Backdrop';
@@ -55,6 +56,9 @@ export default function ExploreScreen() {
   };
   const { interests, start, clearStart } = usePrefs();
   const trip = useTrip();
+  const my = useMine();
+  const byIdS = useStore().byId;
+  const recentPlaces = useMemo(() => my.recent.map((id) => byIdS(id)).filter(Boolean).slice(0, 12) as NonNullable<ReturnType<typeof byIdS>>[], [my.recent, byIdS]);
   const mineG = useMemo(() => forYouGroups(interests), [interests]);
   // ilk açılışta ilgi alanı seçildiyse "Senin için" ile başla
   const [cat, setCat] = useState(() => (start === 'foryou' && interests.length ? 'foryou' : 'all'));
@@ -113,10 +117,21 @@ export default function ExploreScreen() {
         <Text style={{ fontSize: 20, color: C.muted, marginRight: 8 }}>⌕</Text>
         <View style={{ flex: 1, justifyContent: 'center' }}>
           <RotatingHint items={[t('İl veya yer ara'), ...hints]} visible={!q && !focused} style={{ position: 'absolute', left: 0, right: 0, fontSize: 16, color: C.muted }} />
-          <TextInput value={q} onChangeText={setQ} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} placeholder={focused ? t('İl veya yer ara') : ''} placeholderTextColor={C.muted} style={{ fontSize: 16, color: C.ink }} autoCorrect={false} returnKeyType="search" accessibilityLabel={t('İl veya yer ara')} />
+          <TextInput value={q} onChangeText={setQ} onFocus={() => setFocused(true)} onBlur={() => { setFocused(false); if (q.trim().length >= 2) my.addSearch(q); }} onSubmitEditing={() => my.addSearch(q)} placeholder={focused ? t('İl veya yer ara') : ''} placeholderTextColor={C.muted} style={{ fontSize: 16, color: C.ink }} autoCorrect={false} returnKeyType="search" accessibilityLabel={t('İl veya yer ara')} />
         </View>
         {!!q && <Pressable onPress={() => setQ('')} hitSlop={10} accessibilityLabel={t('Aramayı temizle')}><Text style={{ color: C.muted, fontSize: 16 }}>✕</Text></Pressable>}
       </View>
+      {/* son aramalar: kutu boşken dokununca */}
+      {focused && !q && my.searches.length > 0 && (
+        <ScrollView horizontal keyboardShouldPersistTaps="handled" showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingTop: 10, paddingRight: 8 }}>
+          {my.searches.map((x) => (
+            <Pressable key={x} onPress={() => setQ(x)} onLongPress={() => my.dropSearch(x)} style={{ backgroundColor: C.surface, borderWidth: 1, borderColor: C.chipLine, borderRadius: R.pill, paddingHorizontal: 12, paddingVertical: 8 }} accessibilityRole="button" accessibilityHint={t('Silmek için basılı tut')}>
+              <Text style={{ color: C.ink, fontWeight: '600' }}>{`🕘 ${x}`}</Text>
+            </Pressable>
+          ))}
+          <Pressable onPress={my.clearSearches} style={{ paddingHorizontal: 10, paddingVertical: 8 }} accessibilityRole="button"><Text style={{ color: C.muted, fontWeight: '700' }}>{t('Temizle')}</Text></Pressable>
+        </ScrollView>
+      )}
     </View>
   );
   const head = (
@@ -145,6 +160,26 @@ export default function ExploreScreen() {
           <Text style={{ color: C.muted, fontSize: 12.5, marginTop: 2 }}>{t('Önerileri doğrula')}</Text>
         </GlowPressable>
       </View>
+
+      {/* son baktıkların */}
+      {!fq && recentPlaces.length > 0 && (
+        <View style={{ marginTop: 18 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text style={ex.sec}>{t('Son baktıkların').toLocaleUpperCase()}</Text>
+            <Pressable onPress={my.clearRecent} hitSlop={8} accessibilityRole="button"><Text style={{ color: C.muted, fontWeight: '700', fontSize: 13 }}>{t('Temizle')}</Text></Pressable>
+          </View>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingRight: 8 }} style={{ marginHorizontal: -16 }}>
+            <View style={{ width: 8 }} />
+            {recentPlaces.map((p) => (
+              <Pressable key={p.id} onPress={() => push({ name: 'place', id: p.id })} style={{ width: 150, backgroundColor: C.surface, borderRadius: R.md, borderWidth: 1, borderColor: C.line, padding: 10 }} accessibilityRole="button">
+                <Text style={{ color: C.ink, fontWeight: '800' }} numberOfLines={1}>{p.n}</Text>
+                <Text style={{ color: C.muted, fontSize: 12.5 }} numberOfLines={1}>{`${p.il} · ${t(catName(p.c))}`}</Text>
+                {!!my.notes[p.id] && <Text style={{ color: C.muted, fontSize: 12, marginTop: 4 }} numberOfLines={1}>{`📝 ${my.notes[p.id]}`}</Text>}
+              </Pressable>
+            ))}
+          </ScrollView>
+        </View>
+      )}
 
       <WeatherPicks />
       {/* sırala: tek satırda kayan hap seçici; seçili hap yaylanarak kayar */}
