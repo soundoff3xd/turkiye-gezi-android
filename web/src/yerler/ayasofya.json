@@ -1,0 +1,56 @@
+{
+  "id": "ayasofya",
+  "title": "Ayasofya ziyaret saatleri, giriş ücreti ve gezi rehberi",
+  "desc": "Ayasofya bugün saat kaçta açık, cuma ne zaman kapalı, üst galeri kaç euro? Girişler, mozaikler, kıyafet kuralı ve yürüyerek gidilecek yerler.",
+  "lead": "1.500 yıllık dev kubbeli yapı bugün cami. Zemin kat ibadet için, mozaikler ise ücretli üst galeride.",
+  "photoAlt": "Ayasofya'nın güneydoğudan görünüşü: büyük kubbe ve dört minare",
+  "checked": "2026-12-24",
+  "visit": {
+    "open": 540, "close": 1140, "lastTicket": 1080,
+    "closedFri": [750, 870, "Cuma namazı"],
+    "prayer": true,
+    "note": "Saatler üst galeri içindir. Namaz vakitlerinde ziyaret yolu kısa süre durabilir. Yaz aylarında açılış 08.00'e çekilebiliyor, bazı kaynaklar kapanışı 19.30 yazıyor."
+  },
+  "sections": [
+    {"h": "İki ayrı girişi var", "table": {
+      "cols": ["", "İbadet", "Gezi"],
+      "rows": [
+        ["Nereye girersin", "Zemin kat", "Üst galeri"],
+        ["Ücret", "Ücretsiz", "25 €"],
+        ["Kapı", "Ayasofya Meydanı tarafı", "Ayrı ziyaretçi girişi; gişe III. Ahmet Çeşmesi'nin karşısında"],
+        ["Mozaikler", "Galeridekiler görünmez", "Görülür"]
+      ]},
+      "p": ["Türk vatandaşları da galeri için bilet alır, tutar lira olarak ödenir. 8 yaşından küçükler ücretsiz. Müzekart geçmez.", "Meydandaki Ayasofya Tarih ve Deneyim Müzesi başka bir yerdir, bileti de ayrıdır."]},
+    {"h": "2026'da içeride iskele var", "p": ["Ana kubbenin onarımı 2026'da başladı. Binanın ortasında büyük bir iskele duruyor ve kubbenin içi kapalı. Üst galeri ile mozaikler açık. Kubbeyi aşağıdan seyretmek için gelmeyi düşünüyorsan bunu hesaba kat."], "warn": true},
+    {"h": "Galeride sırayla neye bakmalı?", "p": ["Galeriye taş bir rampayla çıkılır, asansör yoktur. Gezmek 1 ile 1,5 saat sürer."], "steps": [
+      ["Mermer Kapı", "Güney galeriyi ikiye ayıran, kapı kanadı gibi oyulmuş 6. yüzyıl mermeri. Çoğu kişi fark etmeden geçer."],
+      ["Deisis mozaiği", "Kapının hemen arkasında, sağda. Ortada İsa, iki yanında Meryem ve Vaftizci Yahya. Alt yarısı kayıp, ama yüzleri Bizans sanatının en etkileyicileri arasında sayılır."],
+      ["Zoe ve Komnenos mozaikleri", "Güney galerinin doğu duvarında yan yana. İmparatoriçe Zoe'nin panosu, evlilikleri değiştikçe yeniden işlenmiş."]
+    ]},
+    {"h": "Kısa tarihi", "timeline": [
+      ["537", "İmparator Justinianus'un yaptırdığı kilise beş yılda tamamlandı. Mimarları Anthemios ve İsidoros."],
+      ["562", "Dört yıl önce çöken kubbenin yerine daha yükseği yapıldı. Çapı yaklaşık 31, yüksekliği 55 metre."],
+      ["1453", "Fetihten sonra camiye çevrildi. 16. yüzyılda Mimar Sinan yapıyı payandalarla güçlendirdi."],
+      ["1849", "Fossati kardeşlerin iki yıllık onarımı bitti. Büyük yuvarlak hat levhaları bu dönemden."],
+      ["1935", "Müze olarak açıldı."],
+      ["2020", "Yeniden cami oldu."],
+      ["2024", "Gezmeye gelenler için ayrı giriş ve ücretli galeri yolu başladı."]
+    ]},
+    {"h": "Gitmeden önce", "list": [
+      "Omuzlar ve dizler kapalı olmalı. Kadınlar saçını örter; örtün yoksa girişte verilir.",
+      "Halı serili alanda ayakkabı çıkarılır, yanında çorap olsun.",
+      "Bahar ve yaz aylarında gişe sırası bir saati geçebilir. Açılış saatinde gelmek en rahatı.",
+      "Rampayı çıkamayanlar zemin kata girebilir, ama galerideki mozaikleri göremez."
+    ]},
+    {"h": "Nasıl gidilir?", "id": "ulasim", "p": ["T1 tramvayıyla Sultanahmet durağında in, 3 dakika yürü. Marmaray ile geliyorsan Sirkeci'den tramvayla bir iki durak ya da 10 dakikalık yürüyüş."], "directions": true}
+  ],
+  "nearby": ["yerebatan", "mavi", "topkapi", "gulhane", "arkeoloji", "kapalicarsi"],
+  "route": {"text": "Ayasofya, Sultanahmet Camii, Yerebatan, Topkapı ve Kapalıçarşı aynı güne sığar.", "ids": ["ayasofya", "mavi", "yerebatan", "topkapi", "kapalicarsi"]},
+  "sources": [
+    ["OfficialGuides: bilet, saat, iskele durumu (Eylül 2026)", "https://officialguides.com/tr/istanbul/ayasofya/"],
+    ["Türkiye Gazetesi: galeri ücreti ve Kültür Bakanlığı açıklaması", "https://www.turkiyegazetesi.com.tr/kultur-sanat/artik-turkler-de-25-avro-vererek-ayasofyanin-galeri-katindaki-muzeye-1017085"],
+    ["Columbia Üniversitesi: ölçüler", "https://mcid.mcah.columbia.edu/work/w0000519"],
+    ["The History of Art: yapım ve onarım tarihleri", "https://www.thehistoryofart.org/architecture/landmarks/hagia-sophia/"],
+    ["Milliyet: galeri mozaikleri ve yeri", "https://www.milliyet.com.tr/cadde/cuneyt-sadic/ayasofyanin-galeri-mozaikleri-6245870"]
+  ]
+}
