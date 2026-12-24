@@ -1,6 +1,7 @@
 # Yapılacaklar
 
 ## Sırada
+- [ ] Site arayüzü yenileme: telefonda fotoğraflı liste önde, harita tek dokunuşta; bilgisayarda yan yana. Üç tuş ve yazı tarzı örneği (Tabela, Çini, Düz) kullanıcının seçimini bekliyor
 - [ ] Ayasofya örnek sayfası: kullanıcı bakacak, yeni görünüme karar verecek
 - [ ] Onaylanırsa en dolu 100–200 yerin sayfası (her biri araştırılarak, kaynaklı)
 - [ ] Yer sayfaları yayına girince site haritası (`sitemap.xml`) ve Google Search Console
