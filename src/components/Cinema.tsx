@@ -194,7 +194,7 @@ const st = StyleSheet.create({
   sub: { color: C.muted, marginTop: 4, fontSize: 14.5 },
   sec: { color: C.muted, fontSize: 12.5, fontWeight: '800', letterSpacing: 1, marginTop: 2, marginBottom: 8 },
   act: { width: 176, minHeight: 88, borderRadius: R.lg, padding: 12, backgroundColor: isDark ? 'rgba(255,255,255,0.07)' : 'rgba(255,255,255,0.7)', borderWidth: 1, borderColor: C.chipLine },
-  actHead: { color: C.muted, fontSize: 11, fontWeight: '800', letterSpacing: 0.6 },
+  actHead: { color: C.muted, fontSize: 12, fontWeight: '800', letterSpacing: 0.6 },
   actBody: { color: C.ink, fontSize: 15.5, fontWeight: '800', marginTop: 6 },
   actSub: { color: C.muted, fontSize: 12.5, marginTop: 3 },
   toast: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 10, paddingRight: 14, borderRadius: 18, overflow: 'hidden',
@@ -202,7 +202,7 @@ const st = StyleSheet.create({
     shadowColor: '#000', shadowOpacity: 0.4, shadowRadius: 16, shadowOffset: { width: 0, height: 8 } },
   medal: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: '#E2B24A', borderWidth: 1, borderColor: '#F7D774',
     shadowColor: '#F7D774', shadowOpacity: 0.6, shadowRadius: 12 },
-  tHead: { color: '#C9BDB6', fontSize: 11, fontWeight: '800', letterSpacing: 0.6 },
+  tHead: { color: '#C9BDB6', fontSize: 12, fontWeight: '800', letterSpacing: 0.6 },
   tTitle: { color: '#FFFFFF', fontSize: 15.5, fontWeight: '800', marginTop: 1 },
   tSub: { color: '#C9BDB6', fontSize: 12.5, marginTop: 1 },
 });
@@ -326,7 +326,7 @@ export function CityHero({ il }: { il: string }) {
             {tiers.map(([n, ic]) => (
               <View key={n} style={{ alignItems: 'center', opacity: seen >= n ? 1 : 0.3 }} accessibilityLabel={`${ic} ${num(n)}`}>
                 <Text style={{ fontSize: 22 }}>{ic}</Text>
-                <Text style={{ color: C.muted, fontSize: 10.5, fontWeight: '700' }}>{num(n)}</Text>
+                <Text style={{ color: C.muted, fontSize: 12, fontWeight: '700' }}>{num(n)}</Text>
               </View>
             ))}
           </View>

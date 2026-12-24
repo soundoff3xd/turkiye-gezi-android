@@ -48,7 +48,7 @@ export default function SettingsScreen() {
               <Text style={s.label}>{t('Arayüz sesleri')}</Text>
               <Text style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>{t('Kart değişince hafif tık, rozet kazanınca zil')}</Text>
             </View>
-            <Switch value={sfxOn} onValueChange={setSfx} trackColor={{ true: C.accent, false: C.chipLine }} thumbColor="#FFFFFF" />
+            <Switch value={sfxOn} onValueChange={setSfx} trackColor={{ true: C.accent, false: C.chipLine }} thumbColor="#FFFFFF" importantForAccessibility="no" />
           </Pressable>
           <Pressable onPress={() => setHap(!hapOn)} style={[s.row, s.line]} accessibilityRole="switch" accessibilityState={{ checked: hapOn }}>
             <Text style={s.icon}>📳</Text>
@@ -56,7 +56,7 @@ export default function SettingsScreen() {
               <Text style={s.label}>{t('Titreşim')}</Text>
               <Text style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>{t('Kart değişince ve rozet kazanınca kısa titreşim')}</Text>
             </View>
-            <Switch value={hapOn} onValueChange={setHap} trackColor={{ true: C.accent, false: C.chipLine }} thumbColor="#FFFFFF" />
+            <Switch value={hapOn} onValueChange={setHap} trackColor={{ true: C.accent, false: C.chipLine }} thumbColor="#FFFFFF" importantForAccessibility="no" />
           </Pressable>
           <Pressable onPress={() => setCalm(!calm)} style={[s.row, s.line]} accessibilityRole="switch" accessibilityState={{ checked: calm || systemReduceMotion() }}>
             <Text style={s.icon}>🌙</Text>
@@ -64,7 +64,7 @@ export default function SettingsScreen() {
               <Text style={s.label}>{t('Animasyonları azalt')}</Text>
               <Text style={{ color: C.muted, fontSize: 13, marginTop: 2 }}>{systemReduceMotion() ? t('Telefonunun ayarı açık; hareketler zaten azaltıldı.') : t('Kayan ve zıplayan hareketler yerine yumuşak solmalar')}</Text>
             </View>
-            <Switch value={calm || systemReduceMotion()} disabled={systemReduceMotion()} onValueChange={setCalm} trackColor={{ true: C.accent, false: C.chipLine }} thumbColor="#FFFFFF" />
+            <Switch value={calm || systemReduceMotion()} disabled={systemReduceMotion()} onValueChange={setCalm} trackColor={{ true: C.accent, false: C.chipLine }} thumbColor="#FFFFFF" importantForAccessibility="no" />
           </Pressable>
         </View>
       </PageScroll>

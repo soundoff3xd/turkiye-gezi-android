@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Image, StyleSheet } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useVideoPlayer, VideoView } from 'expo-video';
 
 /* Açılış: Blender'da çizilmiş lale tarlası + logo (videonun içinde).
@@ -23,8 +24,11 @@ export default function LaleSplash({ ready, label, onDone }: { ready: boolean; l
 
   // ilk karede yumuşak giriş (yerel açılış renginden)
   useEffect(() => { Animated.timing(fade, { toValue: 1, duration: 260, useNativeDriver: true }).start(); }, [fade]);
-  // hareketi azalt açıksa video yerine sabit resim
-  useEffect(() => { AccessibilityInfo.isReduceMotionEnabled().then((r) => { if (r) setStill(true); }).catch(() => {}); }, []);
+  // hareketi azalt (telefonun ayarı ya da uygulamadaki anahtar) açıksa video yerine sabit resim
+  useEffect(() => { 
+    AccessibilityInfo.isReduceMotionEnabled().then((r) => { if (r) setStill(true); }).catch(() => {});
+    AsyncStorage.getItem('gezi-reduce').then((v) => { if (v === '1') setStill(true); }).catch(() => {});
+  }, []);
   useEffect(() => {
     const sub = player.addListener('statusChange', ({ status }) => { if (status === 'error') setStill(true); });
     return () => sub.remove();

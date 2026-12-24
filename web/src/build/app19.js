@@ -187,6 +187,12 @@ async function shareLink(url, title, text) {
   try { if (navigator.share) { await navigator.share({ title, text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(url); toast('Bağlantı kopyalandı'); } catch (_) { window.prompt(tx('Bağlantıyı kopyala'), url); }
 }
+function fitStops(ids) {
+  const ps = ids.map(byId).filter(Boolean); if (!ps.length) return;
+  if (ps.length === 1) return flyTo(ps[0].x, ps[0].y, placeS(false));
+  const xs = ps.map(p => p.x), ys = ps.map(p => p.y), px = Math.max(.2, (Math.max(...xs) - Math.min(...xs)) * .25), py = Math.max(.2, (Math.max(...ys) - Math.min(...ys)) * .25);
+  fitBox(Math.min(...xs) - px, Math.min(...ys) - py, Math.max(...xs) + px, Math.max(...ys) + py, null, true);
+}
 (function openTripLink() {
   let raw = null; try { raw = new URLSearchParams(location.search).get('gezi'); } catch (_) { }
   if (!raw) return;
@@ -196,7 +202,7 @@ async function shareLink(url, title, text) {
   let n = 0;
   const go = () => {
     const ok = ids.filter(id => byId(id));
-    if (ok.length || n++ >= 20) { if (ok.length) { track('act:open_link'); TRIPG = g && g.length > 1 && ok.length === ids.length && g.reduce((a, b) => a + b, 0) === ok.length ? g : null; TRIPG_IDS = ok; showX('trip', ok); toast('Seninle bir gezi listesi paylaşıldı'); } try { history.replaceState(null, '', location.pathname); } catch (_) { } }
+    if (ok.length || n++ >= 20) { if (ok.length) { track('act:open_link'); TRIPG = g && g.length > 1 && ok.length === ids.length && g.reduce((a, b) => a + b, 0) === ok.length ? g : null; TRIPG_IDS = ok; showX('trip', ok); fitStops(ok); toast('Seninle bir gezi listesi paylaşıldı'); } try { history.replaceState(null, '', location.pathname); } catch (_) { } }
     else setTimeout(go, 500);
   };
   setTimeout(go, 600);

@@ -271,8 +271,8 @@ export function AddToShared({ placeId, open, onClose }: { placeId: string; open:
   }
   return (
     <SpringModal visible={open} onRequestClose={onClose}>
-      <Pressable scale={false} onPress={onClose} style={{ flex: 1, justifyContent: 'flex-end' }}>
-        <Pressable scale={false} style={{ backgroundColor: C.surface, borderTopLeftRadius: R.lg, borderTopRightRadius: R.lg, padding: 16, paddingBottom: 30 }}>
+      <Pressable accessible={false} scale={false} onPress={onClose} style={{ flex: 1, justifyContent: 'flex-end' }}>
+        <Pressable accessible={false} scale={false} style={{ backgroundColor: C.surface, borderTopLeftRadius: R.lg, borderTopRightRadius: R.lg, padding: 16, paddingBottom: 30 }}>
           <Text style={[b.h2, { fontSize: 18 }]}>{t('Ortak listeye ekle')}</Text>
           {!me ? <Text style={b.fine}>{t('Ortak liste için giriş yap')}</Text> : list === null ? <Loader /> : (
             <>

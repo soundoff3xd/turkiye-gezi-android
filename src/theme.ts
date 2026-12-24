@@ -2,13 +2,13 @@
    Hazır temalar + kendi rengin (vurgu ve arka plan tonu) + degrade arka plan; yazı tipi ve boyutu da Boot'ta uygulanır. */
 const LIGHT = {
   bg: '#FBF8F1', surface: '#FFFFFF', ink: '#14313A', muted: '#4F6168', line: '#E6DFCF', chipLine: '#D9D2C2',
-  accent: '#B8321F', onAccent: '#FFFFFF', soft: '#F3E3DD', star: '#B7791F', ok: '#2F6B3F', danger: '#B8321F',
+  accent: '#B8321F', onAccent: '#FFFFFF', soft: '#F3E3DD', star: '#B7791F', ok: '#2F6B3F', danger: '#B3261E', warn: '#8A5200',
   accentRgb: '184,50,31', solid: '#14313A', solidSub: '#D6E0E3', link: '#1F6FEB', scrim: 'rgba(0,0,0,.45)',
   screen: '#FBF8F1', grad: '' as string, bar: '#FFFFFF',
 };
 const DARK: typeof LIGHT = {
   bg: '#11191C', surface: '#1A2428', ink: '#E6EDEF', muted: '#9AACB2', line: '#283438', chipLine: '#35444A',
-  accent: '#E2573F', onAccent: '#FFFFFF', soft: '#3B2622', star: '#E2A548', ok: '#5DB075', danger: '#E2573F',
+  accent: '#E2573F', onAccent: '#FFFFFF', soft: '#3B2622', star: '#E2A548', ok: '#5DB075', danger: '#FF8A80', warn: '#F0B45B',
   accentRgb: '226,87,63', solid: '#2C4851', solidSub: '#B9CBD1', link: '#5B9BFF', scrim: 'rgba(0,0,0,.6)',
   screen: '#11191C', grad: '', bar: '#1A2428',
 };
@@ -61,7 +61,7 @@ export function buildPalette(cfg: ThemeCfg, systemDark: boolean) {
   const acc = custom ? cfg.accent : pr.accent;
   if (acc && isHex(acc)) {
     const a = safeAccent(acc, dark); const [r, g, b] = hex(a);
-    Object.assign(P, { accent: a, danger: a, accentRgb: `${r},${g},${b}`, soft: mix(P.bg, a, dark ? 0.22 : 0.14), link: dark ? mix(a, '#FFFFFF', 0.25) : a });
+    Object.assign(P, { accent: a, accentRgb: `${r},${g},${b}`, soft: mix(P.bg, a, dark ? 0.22 : 0.14), link: dark ? mix(a, '#FFFFFF', 0.25) : a });
   }
   // arka plan: hazır degrade ya da kendi tonun (düz veya degrade)
   // degrade yoğunluğu (%): hazır temalarda %100 = temanın kendi degradesi; kendi renginde %60 = eski varsayılan
@@ -96,9 +96,18 @@ export function buildPalette(cfg: ThemeCfg, systemDark: boolean) {
   }
   // okunurluk (WCAG): vurgu rengi üstündeki yazı beyaz mı koyu mu olmalı; soluk yazılar zemine karşı en az 4,5:1
   const ref = isHex(P.bg) ? P.bg : (grad ? mix(grad[0], grad[1], 0.5) : P.bg);
+  // degradede yazı en parlak uca da denk gelebilir: soluk yazı, bağlantı, uyarı ve silme renkleri her iki uçta 4,5:1; vurgu 3:1
+  const refs = grad ? [grad[0], grad[1], mix(grad[0], grad[1], 0.5)] : isHex(ref) ? [ref] : [];
+  const worst = (c: string) => Math.min(...refs.map((r) => contrast(c, r)));
+  const fix = (c: string, to: string, min: number) => { let x = c; for (let i = 0; i < 24 && worst(x) < min; i++) x = mix(x, to, 0.08); return x; };
+  const away = dark ? '#FFFFFF' : '#000000';
+  if (refs.length) {
+    P.ink = fix(P.ink, away, 7) ; P.muted = fix(P.muted, P.ink, 4.5); if (worst(P.muted) < 4.5) P.muted = fix(P.muted, away, 4.5);
+    P.accent = fix(P.accent, away, 3); P.accentRgb = hex(P.accent).join(',');
+    P.link = fix(P.link, away, 4.5); P.danger = fix(P.danger, away, 4.5); P.warn = fix(P.warn, away, 4.5); P.ok = fix(P.ok, away, 4.5);
+  }
   // (düğme yazıları kalın; kalın yazıda 3:1 yeterli) — açık vurgu renklerinde (Gece mavisi, Orman…) beyaz yerine koyu yazı
   P.onAccent = contrast('#FFFFFF', P.accent) >= 3 || contrast('#FFFFFF', P.accent) >= contrast('#0B0F14', P.accent) ? '#FFFFFF' : '#0B0F14';
-  if (isHex(P.muted) && isHex(ref)) for (let i = 0; i < 10 && contrast(P.muted, ref) < 4.5; i++) P.muted = mix(P.muted, P.ink, 0.15);
   // alt sekme çubuğu: degrade temalarda degradenin alt rengine uyar (gri kalmasın)
   P.bar = grad ? (dark ? rgba(mix(grad[1], '#000000', 0.45), 0.94) : rgba(mix(grad[1], '#FFFFFF', 0.55), 0.95)) : P.surface;
   return { palette: P, dark };

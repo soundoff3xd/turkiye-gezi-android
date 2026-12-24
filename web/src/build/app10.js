@@ -92,6 +92,13 @@ async function loadSuggestions() {
   });
 }
 async function loadMine() {
+  // hesapsızken işaretlenenleri hesaba taşı; başarısız olursa tarayıcıda kalır, sonraki girişte yeniden denenir
+  const g = guestGet();
+  if (g.vs.length || g.fs.length) {
+    const put = (table, ids) => ids.length ? sb.from(table).upsert(ids.map(place_id => ({ user_id: ME.id, place_id })), { onConflict: 'user_id,place_id', ignoreDuplicates: true }) : { error: null };
+    const [a, b] = await Promise.all([put('visits', g.vs), put('favorites', g.fs)]);
+    if (!a.error && !b.error) guestClear(); else console.warn('Misafir işaretleri taşınamadı', a.error || b.error);
+  }
   const [v, f] = await Promise.all([sb.from('visits').select('place_id'), sb.from('favorites').select('place_id')]);
   if (v.error) throw v.error; if (f.error) throw f.error;
   S.visited = new Set(v.data.map(x => x.place_id)); S.faved = new Set(f.data.map(x => x.place_id));
@@ -123,6 +130,7 @@ async function onSignedIn(user) {
 }
 function signedOutLocal() {
   ME = null; CUR = null; S.visited = new Set(); S.faved = new Set(); S.liked = new Set(); S.plikes = new Set(); S.myVotes = {};
+  loadGuest();
   document.body.classList.remove('is-mod');
 }
 
@@ -151,8 +159,8 @@ function installOnline() {
     if (!$('profv').hidden) renderProfile();
   };
   Object.assign(A, {
-    visit: () => requireAuth(() => toggleRow('visits', S.visited, 'Gittiğin yerlere eklendi', 'visits')),
-    fav: () => requireAuth(() => toggleRow('favorites', S.faved, 'Favorilere eklendi', 'favs')),
+    visit: () => ME ? toggleRow('visits', S.visited, 'Gittiğin yerlere eklendi', 'visits') : guestMark('visit'),
+    fav: () => ME ? toggleRow('favorites', S.faved, 'Favorilere eklendi', 'favs') : guestMark('fav'),
     like: v => requireAuth(async () => {
       const on = !S.liked.has(v); on ? S.liked.add(v) : S.liked.delete(v); renderDetail();
       const { error } = on ? await sb.from('review_likes').insert({ review_id: v, user_id: ME.id }) : await sb.from('review_likes').delete().eq('review_id', v).eq('user_id', ME.id);

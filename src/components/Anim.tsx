@@ -247,70 +247,9 @@ export function SkeletonPage() {
   );
 }
 
-/* ---------- Logo: konum iğnesi + ay-yıldız ---------- */
-export const BRAND = { bg: '#1E1A1A', pin: '#E0453A', em: '#FFF6EE' };
-const PIN_D = 'M0,0 C-6,-8 -10,-12 -10,-18 A10,10 0 1 1 10,-18 C10,-12 6,-8 0,0Z';
+/* hilal ve yıldız yolları (yükleme animasyonu) */
 const CRES_D = (R: number) => { const r = R * 0.8, d = R * 0.5, x = (R * R - r * r + d * d) / (2 * d), y = Math.sqrt(R * R - x * x); return `M${x},${-y} A${R},${R} 0 1 0 ${x},${y} A${r},${r} 0 1 1 ${x},${-y}Z`; };
 const STAR_D = (R: number) => { const p: string[] = []; for (let i = 0; i < 10; i++) { const a = Math.PI + (i * Math.PI) / 5, rr = i % 2 ? R * 0.4 : R; p.push(`${(rr * Math.cos(a)).toFixed(3)},${(rr * Math.sin(a)).toFixed(3)}`); } return 'M' + p.join('L') + 'Z'; };
-const EM_R = 12.5 / 2.2;
-/* iğne: uç (0,0), baş merkezi (0,-18), yarıçap 10 birim. size = iğnenin yüksekliği (px) */
-export function LogoPin({ size = 64, pin = BRAND.pin, em = BRAND.em }: { size?: number; pin?: string; em?: string }) {
-  const w = size * (20.5 / 28);
-  return (
-    <Svg width={w} height={size} viewBox="-10.25 -28.1 20.5 28.2">
-      <Path d={PIN_D} fill={pin} />
-      <Path d={CRES_D(EM_R)} fill={em} x={-EM_R * 0.16} y={-18} />
-      <Path d={STAR_D(EM_R * 0.37)} fill={em} x={EM_R * 0.6} y={-18} />
-    </Svg>
-  );
-}
-
-/* Açılış ekranı: logo zıplar, yere değince jöle gibi basılıp toparlanır; altından halka yayılır */
-export function Splash({ label }: { label?: string }) {
-  const jump = useRef(new Animated.Value(0)).current;   // 0 yerde, 1 tepede
-  const squash = useRef(new Animated.Value(0)).current; // yere değince basılma
-  const ring = useRef(new Animated.Value(0)).current;
-  const intro = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    Animated.timing(intro, { toValue: 1, duration: 520, easing: EASE_OUT, useNativeDriver: true }).start();
-    const hop = Animated.loop(Animated.sequence([
-      Animated.parallel([
-        Animated.timing(jump, { toValue: 1, duration: 460, easing: Easing.bezier(0.2, 0.7, 0.35, 1), useNativeDriver: true }),
-        Animated.timing(squash, { toValue: -0.6, duration: 160, easing: Easing.out(Easing.quad), useNativeDriver: true }),
-      ]),
-      Animated.parallel([
-        Animated.timing(jump, { toValue: 0, duration: 400, easing: Easing.bezier(0.6, 0, 0.85, 0.4), useNativeDriver: true }),
-        Animated.timing(squash, { toValue: 0, duration: 400, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-      ]),
-      Animated.spring(squash, { toValue: 1, velocity: 6, stiffness: 900, damping: 14, mass: 1, useNativeDriver: true }),
-      Animated.spring(squash, { toValue: 0, stiffness: 420, damping: 11, mass: 1, useNativeDriver: true }),
-    ]));
-    const pulse = Animated.loop(Animated.timing(ring, { toValue: 1, duration: 1500, easing: Easing.out(Easing.cubic), useNativeDriver: true }));
-    hop.start(); pulse.start();
-    return () => { hop.stop(); pulse.stop(); };
-  }, [jump, squash, ring, intro]);
-  const H = 76;
-  return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: BRAND.bg }}>
-      <Animated.View style={{ width: 160, height: 150, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 18, opacity: intro, transform: [{ scale: intro.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1] }) }] }}>
-        <Animated.View style={{ position: 'absolute', bottom: 6, width: 120, height: 26, borderRadius: 60, borderWidth: 2, borderColor: BRAND.pin,
-          opacity: ring.interpolate({ inputRange: [0, 1], outputRange: [0.55, 0] }), transform: [{ scaleX: ring.interpolate({ inputRange: [0, 1], outputRange: [0.25, 1] }) }, { scaleY: ring.interpolate({ inputRange: [0, 1], outputRange: [0.25, 1] }) }] }} />
-        <Animated.View style={{ position: 'absolute', bottom: 14, width: 44, height: 10, borderRadius: 5, backgroundColor: BRAND.pin,
-          opacity: jump.interpolate({ inputRange: [0, 1], outputRange: [0.32, 0.1] }), transform: [{ scaleX: jump.interpolate({ inputRange: [0, 1], outputRange: [1, 0.55] }) }] }} />
-        <Animated.View style={{ transform: [
-          { translateY: jump.interpolate({ inputRange: [0, 1], outputRange: [0, -26] }) },
-          { translateY: H / 2 }, // ölçek iğnenin ucundan (alttan) olsun
-          { scaleY: squash.interpolate({ inputRange: [-1, 0, 1], outputRange: [1.08, 1, 0.84] }) },
-          { scaleX: squash.interpolate({ inputRange: [-1, 0, 1], outputRange: [0.94, 1, 1.12] }) },
-          { translateY: -H / 2 },
-        ] }}>
-          <LogoPin size={H} />
-        </Animated.View>
-      </Animated.View>
-      {!!label && <Animated.Text style={{ marginTop: 12, color: '#EFE4DA', fontWeight: '700', letterSpacing: 0.4, opacity: intro }}>{label}</Animated.Text>}
-    </View>
-  );
-}
 
 /* ---------- Yükleme: yandan görülen atom; hilal ve yıldızlar yörüngede döner, jöle gibi esner ----------
    Her parçanın bir turu önceden hesaplanır (yay benzetimiyle), sonra yerel sürücüyle oynatılır: JS meşgulken bile akıcı. */

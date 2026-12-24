@@ -20,6 +20,7 @@ import { reduceMotion } from '../components/Tap';
 import { photoOf, photoSrc } from '../data/photos';
 import { feel } from '../lib/feel';
 import { useMine } from '../lib/mine';
+import { Icon } from '../components/Icons';
 import { C, R, isDark, shadow } from '../theme';
 
 /* Web sitesindeki gerçek haritanın aynısı: OpenFreeMap (ücretsiz, anahtarsız) */
@@ -316,12 +317,12 @@ export default function MapScreen() {
 
       {!place && (
         <Pop origin="br" from={0.6} style={s.tools} pointerEvents="box-none">
-          <CompassBtn bearing={bearing} onPress={() => { feel.tap(); cam.current?.easeTo({ bearing: 0, duration: 450 }); setBearing(0); }} style={{ alignSelf: 'center' }} />
+          <CompassBtn bearing={bearing} onPress={() => { feel.tap(); cam.current?.setStop({ bearing: 0, duration: 450, easing: 'ease' }); setBearing(0); }} style={{ alignSelf: 'center' }} />
           <Pressable onPress={() => setLayers((v) => !v)} style={[s.round, layers && { backgroundColor: C.solid }]} accessibilityRole="button" accessibilityLabel={t('Harita stili')} accessibilityState={{ expanded: layers }}>
-            <Text style={{ fontSize: 19 }}>🗺</Text>
+            <Icon name="layers" size={22} color={layers ? '#FFFFFF' : C.ink} />
           </Pressable>
           <Pressable onPress={locate} style={s.round} accessibilityRole="button" accessibilityLabel={t('Konumum')}>
-            <Text style={{ fontSize: 20, color: '#1F6FEB' }}>◎</Text>
+            <Icon name="locate" size={22} color={C.link} />
           </Pressable>
         </Pop>
       )}

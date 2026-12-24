@@ -69,7 +69,7 @@ export function PlaceHero({ id, width, height, radius = 0, credit = true }: { id
       <FadeImage source={photoSrc(ph.url(width * 2))} style={{ width, height, borderRadius: radius, backgroundColor: C.line }} resizeMode="cover" accessibilityIgnoresInvertColors />
       {credit && (
         <Pressable onPress={() => Linking.openURL(ph.page).catch(() => {})} hitSlop={6} accessibilityRole="link">
-          <Text style={{ color: C.muted, fontSize: 11, marginTop: 4 }} numberOfLines={1}>{`📷 ${ph.author} · ${ph.license} · Wikimedia Commons`}</Text>
+          <Text style={{ color: C.muted, fontSize: 12, marginTop: 4 }} numberOfLines={1}>{`📷 ${ph.author} · ${ph.license} · Wikimedia Commons`}</Text>
         </Pressable>
       )}
     </View>
@@ -118,7 +118,7 @@ export function WeatherPicks() {
           <Pressable key={p.id} onPress={() => push({ name: 'place', id: p.id })} style={{ width: '31%', flexGrow: 1 }} accessibilityRole="button">
             <PlaceThumb p={p} size={72} />
             <Text style={{ color: C.ink, fontSize: 12, fontWeight: '700', marginTop: 4 }} numberOfLines={2}>{p.n}</Text>
-            <Text style={{ color: C.muted, fontSize: 11 }}>{`${num(Math.max(1, Math.round(km)))} km`}</Text>
+            <Text style={{ color: C.muted, fontSize: 12 }}>{`${num(Math.max(1, Math.round(km)))} km`}</Text>
           </Pressable>
         ))}
       </View>

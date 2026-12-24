@@ -60,7 +60,7 @@ export default function Weather({ lat, lng }: { lat: number; lng: number }) {
                     <Text style={{ fontSize: 12.5, fontWeight: '700', color: C.muted }}>{day(d.d, i)}</Text>
                     <Text style={{ fontSize: 22, marginVertical: 2 }}>{wmo(d.c)[0]}</Text>
                     <Text style={{ fontWeight: '800', color: C.ink }}>{`${num(Math.round(d.hi))}°`}<Text style={{ color: C.muted, fontWeight: '600' }}>{` ${num(Math.round(d.lo))}°`}</Text></Text>
-                    {d.p != null && d.p >= 20 && <Text style={{ fontSize: 11.5, color: '#1F6FEB' }}>{`💧 %${num(d.p)}`}</Text>}
+                    {d.p != null && d.p >= 20 && <Text style={{ fontSize: 12, color: '#1F6FEB' }}>{`💧 %${num(d.p)}`}</Text>}
                   </View>
                 ))}
               </ScrollView>

@@ -1,5 +1,5 @@
 import React, { useCallback, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Pressable as RNPressable, StyleSheet } from 'react-native';
+import { AccessibilityInfo, Animated, Pressable as RNPressable, StyleSheet, type PressableProps, type StyleProp, type ViewStyle } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 /* Dokunmatik düğme (uygulamadaki bütün Pressable'lar bunu kullanır):
@@ -29,6 +29,7 @@ export const appReduceMotion = () => appReduce;
 export const systemReduceMotion = () => sysReduce;
 export function setAppReduceMotion(v: boolean) { appReduce = v; AsyncStorage.setItem('gezi-reduce', v ? '1' : '0').catch(() => {}); }
 
+type TapProps = Omit<PressableProps, 'style'> & { style?: StyleProp<ViewStyle> | ((s: { pressed: boolean; hovered: boolean }) => StyleProp<ViewStyle>); scale?: boolean; ref?: any; children?: React.ReactNode };
 const AnimatedPressable = Animated.createAnimatedComponent(RNPressable);
 
 export const Pressable = React.forwardRef((props: any, ref: any) => {
@@ -43,7 +44,7 @@ export const Pressable = React.forwardRef((props: any, ref: any) => {
   const shrink = Math.max(0.955, 1 - 9 / Math.max(40, size.current || 120));
   const anim = scaleOn && !disabled && !reduceMotion();
   return (
-    <AnimatedPressable ref={setRef} unstable_pressDelay={90} disabled={disabled} {...rest}
+    <AnimatedPressable ref={setRef} unstable_pressDelay={90} disabled={disabled} accessibilityRole={rest.onPress ? 'button' : undefined} {...rest}
       onLayout={(e: any) => { size.current = Math.max(e.nativeEvent.layout.width, e.nativeEvent.layout.height); onLayout?.(e); }}
       onPressIn={(e: any) => {
         setPressed(true);
@@ -60,4 +61,4 @@ export const Pressable = React.forwardRef((props: any, ref: any) => {
       }}
       style={[resolved, anim && { transform: [...(Array.isArray(flat.transform) ? flat.transform : []), { scale: sc }] }]} />
   );
-}) as unknown as React.ComponentType<any>;
+}) as unknown as React.ComponentType<TapProps>;

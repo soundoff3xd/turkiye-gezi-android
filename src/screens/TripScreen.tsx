@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
-import { ScrollView, Switch, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { KeyboardAvoidingView, Platform, ScrollView, Switch, Text, TextInput, View } from 'react-native';
 import { photoOf } from '../data/photos';
 import { Pop } from '../components/Fx';
 import { Ambient } from '../components/Backdrop';
 import { Pressable } from '../components/Tap';
+import { Icon } from '../components/Icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '../i18n';
 import { useStore } from '../lib/store';
@@ -58,6 +59,14 @@ export default function TripScreen({ shared, g }: { shared?: string[]; g?: numbe
     trip.setRemind(on);
     toast(on ? 'Gezi günlerinde hatırlatacağız' : 'Hatırlatmalar kapatıldı');
   };
+  // silmeden önce yerleri ve günleri saklanır; alttaki çubuktan 8 saniye içinde geri alınabilir
+  const [undo, setUndo] = useState<{ msg: string; items: { id: string; at: number; day: number }[] } | null>(null);
+  useEffect(() => { if (!undo) return undefined; const h = setTimeout(() => setUndo(null), 8000); return () => clearTimeout(h); }, [undo]);
+  const drop = (ids: string[], msg: string) => {
+    const saved = ids.map((id) => ({ id, at: trip.ids.indexOf(id), day: trip.dayOf(id) }));
+    if (ids.length === 1) trip.remove(ids[0]); else trip.clear();
+    setUndo({ msg, items: saved });
+  };
   const openNote = (id: string) => { setNoteFor(id); setNoteTxt(mine.notes[id] || ''); };
 
   const stopRow = (p: Place, i: number, list: Place[], d: number) => {
@@ -67,18 +76,18 @@ export default function TripScreen({ shared, g }: { shared?: string[]; g?: numbe
     return (
       <Pop key={p.id} origin="l" from={0.95} delay={Math.min(i, 8) * 35}>
         <View style={[b.card, { marginTop: 8, padding: 10 }]}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
             <Text style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: C.accent, color: C.onAccent, textAlign: 'center', lineHeight: 28, fontWeight: '800' }}>{i + 1}</Text>
-            <Pressable style={{ flex: 1 }} onPress={() => push({ name: 'place', id: p.id })} accessibilityRole="button">
+            <Pressable style={{ flex: 1, marginLeft: 6 }} onPress={() => push({ name: 'place', id: p.id })} accessibilityRole="button">
               <Text style={{ fontWeight: '800', color: C.ink, fontSize: 15.5 }} numberOfLines={1}>{p.n}</Text>
               <Text style={{ color: C.muted, fontSize: 13 }} numberOfLines={1}>{`${p.il} · ${t(catName(p.c))}`}{i > 0 ? ` · ${fmtDist(meters(list[i - 1].lat, list[i - 1].lng, p.lat, p.lng), num)}` : ''}</Text>
             </Pressable>
-            <Pressable onPress={() => trip.move(p.id, -1)} disabled={i === 0} hitSlop={6} style={{ padding: 6, opacity: i === 0 ? 0.3 : 1 }} accessibilityRole="button" accessibilityLabel={t('Yukarı taşı')}><Text style={{ fontSize: 18, color: C.ink }}>↑</Text></Pressable>
-            <Pressable onPress={() => trip.move(p.id, 1)} disabled={i === list.length - 1} hitSlop={6} style={{ padding: 6, opacity: i === list.length - 1 ? 0.3 : 1 }} accessibilityRole="button" accessibilityLabel={t('Aşağı taşı')}><Text style={{ fontSize: 18, color: C.ink }}>↓</Text></Pressable>
-            <Pressable onPress={() => trip.remove(p.id)} hitSlop={6} style={{ padding: 6 }} accessibilityRole="button" accessibilityLabel={t('Listeden çıkar')}><Text style={{ fontSize: 16, color: C.muted }}>✕</Text></Pressable>
+            <Pressable onPress={() => trip.move(p.id, -1)} disabled={i === 0} hitSlop={{ top: 4, bottom: 4 }} style={[arrow, i === 0 && { opacity: 0.3 }]} accessibilityLabel={t('Yukarı taşı')}><Icon name="up" size={20} color={C.ink} /></Pressable>
+            <Pressable onPress={() => trip.move(p.id, 1)} disabled={i === list.length - 1} hitSlop={{ top: 4, bottom: 4 }} style={[arrow, i === list.length - 1 && { opacity: 0.3 }]} accessibilityLabel={t('Aşağı taşı')}><Icon name="down" size={20} color={C.ink} /></Pressable>
+            <Pressable onPress={() => drop([p.id], 'Gezi listenden çıkarıldı')} hitSlop={{ top: 4, bottom: 4 }} style={arrow} accessibilityLabel={t('Listeden çıkar')}><Icon name="close" size={18} color={C.muted} /></Pressable>
           </View>
           {!!note && <Pressable onPress={() => openNote(p.id)} accessibilityRole="button"><Text style={{ color: C.ink, marginTop: 8, backgroundColor: C.soft, borderRadius: R.sm, padding: 8, fontSize: 14 }}>{`📝 ${note}`}</Text></Pressable>}
-          {mosque && <Text style={{ color: '#B26A00', marginTop: 6, fontSize: 13 }}>{`🕌 ${t('{1} {2}–{3} arası ziyarete kapalı olabilir. Öncesinde ya da sonrasında git.', t(mosque[2]), hhmm(mosque[0]), hhmm(mosque[1]))}`}</Text>}
+          {mosque && <Text style={{ color: C.warn, marginTop: 6, fontSize: 13 }}>{`🕌 ${t('{1} {2}–{3} arası ziyarete kapalı olabilir. Öncesinde ya da sonrasında git.', t(mosque[2]), hhmm(mosque[0]), hhmm(mosque[1]))}`}</Text>}
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 8, flexWrap: 'wrap' }}>
             <Pressable onPress={() => openNote(p.id)} style={chip} accessibilityRole="button"><Text style={chipT}>{note ? `✏️ ${t('Notu düzenle')}` : `📝 ${t('Not ekle')}`}</Text></Pressable>
             {multi && <Pressable onPress={() => setMoving(moving === p.id ? null : p.id)} style={[chip, moving === p.id && { borderColor: C.accent }]} accessibilityRole="button" accessibilityState={{ expanded: moving === p.id }}><Text style={chipT}>{`📅 ${t('Başka güne taşı')}`}</Text></Pressable>}
@@ -102,7 +111,7 @@ export default function TripScreen({ shared, g }: { shared?: string[]; g?: numbe
     <View style={{ flex: 1, backgroundColor: C.screen }}>
       <Ambient placeId={items.find((p) => photoOf(p.id))?.id || null} strong={0.76} />
       <PageScroll onBack={pop} title={t('Gezi listem')} right={items.length ? (
-        <Pressable onPress={() => { trip.clear(); toast('Gezi listen temizlendi'); }} hitSlop={8} accessibilityRole="button"><Text style={{ color: C.muted, fontWeight: '700' }}>{t('Temizle')}</Text></Pressable>
+        <Pressable onPress={() => drop(trip.ids, 'Gezi listen temizlendi')} hitSlop={14} accessibilityRole="button"><Text style={{ color: C.muted, fontWeight: '700' }}>{t('Temizle')}</Text></Pressable>
       ) : undefined} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }}>
         {inc.length > 0 && (
           <View style={[b.card, { borderColor: C.accent, backgroundColor: C.soft, marginTop: 0, marginBottom: 14 }]}>
@@ -142,7 +151,7 @@ export default function TripScreen({ shared, g }: { shared?: string[]; g?: numbe
                   <Pressable onPress={() => trip.setDays(trip.days + 1)} disabled={trip.days >= DAYS_MAX} style={[step, trip.days >= DAYS_MAX && { opacity: 0.35 }]} accessibilityRole="button" accessibilityLabel={t('Bir gün ekle')}><Text style={stepT}>＋</Text></Pressable>
                 </View>
               </View>
-              <Pressable onPress={() => setDateOpen(true)} style={[chip, { marginTop: 12, alignSelf: 'flex-start', minHeight: 40, justifyContent: 'center' }]} accessibilityRole="button">
+              <Pressable onPress={() => setDateOpen(true)} style={[chip, { marginTop: 12, alignSelf: 'flex-start', }]} accessibilityRole="button">
                 <Text style={chipT}>{`📅 ${trip.start ? t('Başlangıç: {1}', fmtDate(dayDate(trip.start, 1))) : t('Başlangıç tarihi seç')}`}</Text>
               </Pressable>
               <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: 12, gap: 10 }}>
@@ -195,20 +204,29 @@ export default function TripScreen({ shared, g }: { shared?: string[]; g?: numbe
         )}
       </PageScroll>
 
+      {undo && (
+        <Pop origin="b" from={0.95} style={{ position: 'absolute', left: 16, right: 16, bottom: insets.bottom + 16 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.solid, borderRadius: R.md, paddingLeft: 16, paddingRight: 6, minHeight: 56 }} accessibilityLiveRegion="polite">
+            <Text style={{ flex: 1, color: '#FFFFFF', fontSize: 15, fontWeight: '600' }}>{t(undo.msg)}</Text>
+            <Pressable onPress={() => { trip.restore(undo.items); setUndo(null); }} style={{ minHeight: 48, paddingHorizontal: 14, justifyContent: 'center' }}><Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '900', textDecorationLine: 'underline' }}>{t('Geri al')}</Text></Pressable>
+          </View>
+        </Pop>
+      )}
+
       {/* kişisel not */}
       <SpringModal visible={!!noteFor} onRequestClose={() => setNoteFor(null)} kind="center">
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 }}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 }}>
           <View style={{ backgroundColor: C.surface, borderRadius: 22, padding: 18, alignSelf: 'stretch' }}>
             <Text style={{ color: C.ink, fontWeight: '900', fontSize: 18 }}>{`📝 ${noteFor ? P(noteFor)?.n || '' : ''}`}</Text>
             <Text style={{ color: C.muted, marginTop: 4, fontSize: 13 }}>{t('Yalnızca sen görürsün; bu telefonda saklanır.')}</Text>
-            <TextInput value={noteTxt} onChangeText={setNoteTxt} multiline maxLength={500} autoFocus placeholder={t('Örn. rezervasyon 19:00, kapıda bilet al')} placeholderTextColor={C.muted}
+            <TextInput value={noteTxt} onChangeText={setNoteTxt} multiline maxLength={500} autoFocus accessibilityLabel={t('Notum')} placeholder={t('Örn. rezervasyon 19:00, kapıda bilet al')} placeholderTextColor={C.muted}
               style={{ minHeight: 96, marginTop: 12, borderWidth: 1, borderColor: C.chipLine, borderRadius: R.md, padding: 12, color: C.ink, fontSize: 15, textAlignVertical: 'top' }} />
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
               {!!(noteFor && mine.notes[noteFor]) && <Btn small label={t('Sil')} onPress={() => { mine.setNote(noteFor!, ''); setNoteFor(null); }} style={{ flex: 1 }} />}
               <Btn small kind="pri" label={t('Kaydet')} onPress={() => { if (noteFor) mine.setNote(noteFor, noteTxt); setNoteFor(null); }} style={{ flex: 1 }} />
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </SpringModal>
 
       {/* başlangıç tarihi: önümüzdeki 120 gün */}
@@ -237,7 +255,8 @@ export default function TripScreen({ shared, g }: { shared?: string[]; g?: numbe
   );
 }
 
-const chip = { borderWidth: 1, borderColor: C.chipLine, borderRadius: R.pill, paddingHorizontal: 12, paddingVertical: 7, backgroundColor: C.surface } as const;
+const chip = { borderWidth: 1, borderColor: C.chipLine, borderRadius: R.pill, paddingHorizontal: 14, minHeight: 44, justifyContent: 'center', backgroundColor: C.surface } as const;
+const arrow = { width: 36, height: 44, alignItems: 'center' as const, justifyContent: 'center' as const };
 const chipT = { color: C.ink, fontWeight: '700' as const, fontSize: 13.5 };
-const step = { width: 40, height: 40, borderRadius: 20, borderWidth: 1, borderColor: C.chipLine, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: C.surface };
+const step = { width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: C.chipLine, alignItems: 'center' as const, justifyContent: 'center' as const, backgroundColor: C.surface };
 const stepT = { color: C.ink, fontSize: 20, fontWeight: '800' as const };

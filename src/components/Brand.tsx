@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import Svg, { ClipPath, Defs, G, LinearGradient, Path, Stop } from 'react-native-svg';
+import { reduceMotion } from './Tap';
 import { C, contrast, isDark, isHex, mix } from '../theme';
 
 /* Yeni logo: konum iğnesi içinde lale. Tüm yollar 0–100'lük bir kutuda çizilir. */
@@ -65,12 +66,13 @@ export function DecoLogo({ size = 50 }: { size?: number }) {
   const clock = useRef(new Animated.Value(0)).current;
   const col = useMemo(decoColors, []); // tema açılışta bir kez uygulanır
   useEffect(() => {
+    if (reduceMotion()) return undefined;
     const a = Animated.loop(Animated.timing(clock, { toValue: 1, duration: T, easing: Easing.linear, useNativeDriver: true }));
     a.start();
     return () => a.stop();
   }, [clock]);
   const anim = useMemo(() => {
-    const deg = (f: (u: number) => number) => clock.interpolate({ inputRange: IN, outputRange: curve((u) => `${f(u).toFixed(3)}deg`) });
+    const deg = (f: (u: number) => number) => clock.interpolate({ inputRange: IN, outputRange: IN.map((u) => `${f(u).toFixed(3)}deg`) });
     const num = (f: (u: number) => number) => clock.interpolate({ inputRange: IN, outputRange: curve(f) });
     // 6 sn içinde tam dönen iki salınım (3 sn ve 1,5 sn)
     const sway = deg((u) => 2.6 * Math.sin((2 * Math.PI * u * 6) / 3) + 1.1 * Math.sin((2 * Math.PI * u * 6) / 1.5 + 0.8));

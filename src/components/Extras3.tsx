@@ -143,8 +143,8 @@ export function QATab({ p }: { p: Place }) {
                   <Text style={{ color: C.ink, lineHeight: 20 }}>{a.body}</Text>
                   <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center' }}>
                     <Text style={{ color: C.muted, fontSize: 12, flex: 1 }}>{`${a.profiles?.name || '?'} · ${ago(a.created_at)}`}</Text>
-                    {me && (a.user_id === me.id || me.isMod) && <Pressable onPress={() => del('place_answers', a.id)} hitSlop={8}><Text style={{ color: C.muted, fontSize: 12 }}>{t('Sil')}</Text></Pressable>}
-                    {me && a.user_id !== me.id && <Pressable onPress={() => setRep({ type: 'answer', id: a.id })} hitSlop={8}><Text style={{ color: C.muted, fontSize: 12 }}>⚑</Text></Pressable>}
+                    {me && (a.user_id === me.id || me.isMod) && <Pressable onPress={() => del('place_answers', a.id)} hitSlop={16}><Text style={{ color: C.muted, fontSize: 12 }}>{t('Sil')}</Text></Pressable>}
+                    {me && a.user_id !== me.id && <Pressable onPress={() => setRep({ type: 'answer', id: a.id })} hitSlop={16} accessibilityLabel={t('Şikâyet et')}><Text style={{ color: C.muted, fontSize: 12 }}>⚑</Text></Pressable>}
                   </View>
                 </View>
               ))}
@@ -155,8 +155,8 @@ export function QATab({ p }: { p: Place }) {
                 </View>
               )}
               <View style={{ flexDirection: 'row', gap: 14, marginTop: 6 }}>
-                {me && (x.user_id === me.id || me.isMod) && <Pressable onPress={() => del('place_questions', x.id)} hitSlop={8}><Text style={{ color: C.muted, fontSize: 12.5 }}>{t('Soruyu sil')}</Text></Pressable>}
-                {me && x.user_id !== me.id && <Pressable onPress={() => setRep({ type: 'question', id: x.id })} hitSlop={8}><Text style={{ color: C.muted, fontSize: 12.5 }}>{`⚑ ${t('Şikâyet et')}`}</Text></Pressable>}
+                {me && (x.user_id === me.id || me.isMod) && <Pressable onPress={() => del('place_questions', x.id)} hitSlop={16}><Text style={{ color: C.muted, fontSize: 12.5 }}>{t('Soruyu sil')}</Text></Pressable>}
+                {me && x.user_id !== me.id && <Pressable onPress={() => setRep({ type: 'question', id: x.id })} hitSlop={16}><Text style={{ color: C.muted, fontSize: 12.5 }}>{`⚑ ${t('Şikâyet et')}`}</Text></Pressable>}
               </View>
             </View>
           ))}
@@ -313,7 +313,7 @@ export function Expenses({ journalId }: { journalId: string }) {
               <View key={e.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6, borderTopWidth: 1, borderTopColor: C.line, marginTop: 6 }}>
                 <Text>{c[1]}</Text>
                 <View style={{ flex: 1 }}><Text style={{ color: C.ink, fontWeight: '700' }}>{`${num(e.amount)} ${SYM[e.currency] || e.currency}`}</Text><Text style={{ color: C.muted, fontSize: 12 }} numberOfLines={1}>{[e.day, t(c[2]), e.note].filter(Boolean).join(' · ')}</Text></View>
-                <Pressable onPress={() => del(e.id)} hitSlop={8}><Text style={{ color: C.muted }}>✕</Text></Pressable>
+                <Pressable onPress={() => del(e.id)} hitSlop={16} accessibilityLabel={t('Sil')}><Text style={{ color: C.muted }}>✕</Text></Pressable>
               </View>
             );
           })}

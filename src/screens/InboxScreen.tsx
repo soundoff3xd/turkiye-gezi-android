@@ -39,7 +39,7 @@ export default function InboxScreen() {
   };
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
-      <PageScroll onBack={pop} title={t('Bildirimler')} right={<Pressable onPress={load} hitSlop={8} accessibilityLabel={t('Yenile')}><Text style={{ color: C.accent, fontWeight: '800' }}>↻</Text></Pressable>} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }}>
+      <PageScroll onBack={pop} title={t('Bildirimler')} right={<Pressable onPress={load} hitSlop={14} accessibilityLabel={t('Yenile')}><Text style={{ color: C.accent, fontWeight: '800' }}>↻</Text></Pressable>} contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }}>
         {list == null ? <Loader style={{ marginTop: 30 }} />
           : err ? <Empty title={t('Bildirimler yüklenemedi.')} note={t('İnternet bağlantını kontrol et.')} action={t('Tekrar dene')} onAction={load} />
             : !list.length ? <Empty title={t('Henüz bildirimin yok')} note={t('Yorumlarına yanıt gelince ya da biri beğenince burada görürsün.')} />

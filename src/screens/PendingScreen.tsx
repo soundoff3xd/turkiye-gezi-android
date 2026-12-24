@@ -35,7 +35,7 @@ export default function PendingScreen() {
     setBusy(g.id + (ok ? 'm1' : 'm0'));
     try { await moderate(g.id, ok); toast(ok ? 'Onaylandı, haritada' : 'Öneri reddedildi'); } catch (e) { toast(trError(e)); } finally { setBusy(null); }
   }
-  const color = (st: string) => (st === 'ok' ? C.ok : st === 'wait' ? C.star : C.danger);
+  const color = (st: string) => (st === 'ok' ? C.ok : st === 'wait' ? C.warn : C.danger);
 
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>

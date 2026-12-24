@@ -57,6 +57,7 @@ import { usePush } from './src/lib/push';
 import { BadgeToastHost, showBadge, useIlMilestones } from './src/components/Cinema';
 import { BounceIcon, FlyHost, PreviewHost } from './src/components/Fx';
 import { DecoLogo } from './src/components/Brand';
+import { Icon } from './src/components/Icons';
 import LaleSplash, { SPLASH_BG } from './src/components/LaleSplash';
 
 installCrashHandler();
@@ -68,7 +69,7 @@ const MapM = React.memo(MapScreen), ExploreM = React.memo(ExploreScreen), Showca
 const NO_DRAG = new Set<Route['name']>(['nav', 'route', 'paint', 'compose', 'suggest', 'feedback', 'trail', 'journal']);
 
 const DECO = 50; // alt çubuktaki süs logonun boyutu (px)
-const TABS: [Tab, string, string][] = [['map', '🗺', 'Harita'], ['explore', '🧭', 'Keşfet'], ['plan', '📋', 'Planla'], ['photos', '📷', 'Vitrin']];
+const TABS: [Tab, string][] = [['map', 'Harita'], ['explore', 'Keşfet'], ['plan', 'Planla'], ['photos', 'Vitrin']];
 
 const ScreenM = React.memo(function Screen({ r }: { r: Route }) {
   switch (r.name) {
@@ -156,11 +157,11 @@ function Shell() {
       </View>
       <View style={[s.tabs, { paddingBottom: insets.bottom + 6 }]} accessibilityRole="tablist">
         <TabIndicator index={Math.max(0, order)} count={TABS.length} color={C.accent} gap={DECO + 14} gapAt={2} />
-        {TABS.map(([k, icon, label], i) => (
+        {TABS.map(([k, label], i) => (
           <React.Fragment key={k}>
           {i === 2 && <View style={s.deco} pointerEvents="none" importantForAccessibility="no-hide-descendants"><DecoLogo size={DECO} /></View>}
           <Pressable onPress={() => { reset(); setTab(k); }} style={s.tab} accessibilityRole="tab" accessibilityState={{ selected: tab === k }} accessibilityLabel={t(label)}>
-            <BounceIcon tab={k} on={tab === k}><Text style={{ fontSize: 20, opacity: tab === k ? 1 : 0.55 }}>{icon}</Text></BounceIcon>
+            <BounceIcon tab={k} on={tab === k}><Icon name={k} color={tab === k ? C.accent : C.muted} filled={tab === k} /></BounceIcon>
             <Text style={[s.tabTxt, tab === k && { color: C.accent }]} numberOfLines={1}>{t(label)}</Text>
           </Pressable>
           </React.Fragment>
@@ -259,7 +260,7 @@ function useDeepLinks() {
   const toast = useToast();
   const { byId, loading } = useStore();
   const pending = useRef<string | null>(null);
-  const handle = (url: string | null) => {
+  const handle = (url: string | null | undefined) => {
     if (!url) return;
     const l = parseLink(url); if (!l) return;
     track('act:open_link');
@@ -271,7 +272,7 @@ function useDeepLinks() {
     else if (l.yer && byId(l.yer)) push({ name: 'place', id: l.yer });
   };
   useEffect(() => {
-    Linking.getInitialURL().then((u: string | null) => { pending.current = u; }).catch(() => {});
+    Linking.getInitialURL().then((u?: string | null) => { pending.current = u ?? null; }).catch(() => {});
     const sub = Linking.addEventListener('url', (e: { url: string }) => handle(e.url));
     return () => sub.remove();
   }, []); // eslint-disable-line

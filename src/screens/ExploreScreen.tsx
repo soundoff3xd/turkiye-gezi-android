@@ -251,5 +251,5 @@ const ex = StyleSheet.create({
   cat: { width: 100, height: 118, borderRadius: R.lg, backgroundColor: C.surface, borderWidth: 1.5, borderColor: C.chipLine, alignItems: 'center', justifyContent: 'center', gap: 6, padding: 8 },
   catIc: { width: 44, height: 44, borderRadius: 22, backgroundColor: C.soft, alignItems: 'center', justifyContent: 'center' },
   catT: { color: C.ink, fontWeight: '800', fontSize: 12.5, textAlign: 'center', lineHeight: 16 },
-  catN: { color: C.muted, fontSize: 11.5, fontWeight: '700' },
+  catN: { color: C.muted, fontSize: 12, fontWeight: '700' },
 });

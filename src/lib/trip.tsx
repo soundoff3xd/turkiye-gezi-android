@@ -11,6 +11,8 @@ type Trip = {
   ids: string[]; has: (id: string) => boolean;
   add: (id: string) => boolean; addMany: (ids: string[], dayCounts?: number[]) => number; remove: (id: string) => void;
   move: (id: string, d: -1 | 1) => void; setAll: (ids: string[]) => void; clear: () => void;
+  /* silinen durakları eski yerine ve gününe koyar */
+  restore: (items: { id: string; at: number; day: number }[]) => void;
   /* gün gün */
   days: number; dayOf: (id: string) => number; idsOfDay: (d: number) => string[];
   setDay: (id: string, d: number) => void; setDays: (n: number) => void;
@@ -96,10 +98,16 @@ export function TripProvider({ children }: { children: React.ReactNode }) {
     return out;
   }, [ids, plan.days, dayOf]);
   const clear = useCallback(() => { save([]); savePlan((p) => ({ ...p, day: {} })); }, [save, savePlan]);
+  const restore = useCallback((items: { id: string; at: number; day: number }[]) => {
+    const next = ids.slice(), back = items.filter((x) => !next.includes(x.id)).sort((a, b) => a.at - b.at);
+    back.forEach((x) => next.splice(Math.min(x.at, next.length), 0, x.id));
+    save(next);
+    savePlan((p) => { const day = { ...p.day }; back.forEach((x) => { day[x.id] = Math.max(1, Math.min(p.days, x.day)); }); return { ...p, day }; });
+  }, [ids, save, savePlan]);
   const value = useMemo(() => ({
-    ids, has: (id: string) => ids.includes(id), add, addMany, remove, move, setAll: save, clear,
+    ids, has: (id: string) => ids.includes(id), add, addMany, remove, move, setAll: save, clear, restore,
     days: plan.days, dayOf, idsOfDay, setDay, setDays, spread, start: plan.start, setStart, remind: plan.remind, setRemind, dayCounts,
-  }), [ids, add, addMany, remove, move, save, clear, plan, dayOf, idsOfDay, setDay, setDays, spread, setStart, setRemind, dayCounts]);
+  }), [ids, add, addMany, remove, move, save, clear, restore, plan, dayOf, idsOfDay, setDay, setDays, spread, setStart, setRemind, dayCounts]);
   return <TripCtx.Provider value={value}>{children}</TripCtx.Provider>;
 }
 

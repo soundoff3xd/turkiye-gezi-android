@@ -11,14 +11,15 @@ function toggleMenu(open) {
   const m = $('acctmenu'), on = open ?? m.hidden;
   m.hidden = !on; $('acct').setAttribute('aria-expanded', String(on));
   if (on) {
-    $('amhead').innerHTML = CUR ? `${avHTML(CUR.name, CUR.av)}<div style="min-width:0"><b>${esc(CUR.name)}</b><div class="count" style="overflow:hidden;text-overflow:ellipsis">${esc(CUR.email)}</div></div>` : '';
-    m.querySelector('[role="menuitem"]').focus();
+    $('amhead').innerHTML = CUR ? `${avHTML(CUR.name, CUR.av)}<div style="min-width:0"><b>${esc(CUR.name)}</b><div class="count" style="overflow:hidden;text-overflow:ellipsis">${esc(CUR.email)}</div></div>` : '<button role="menuitem" class="amlogin" data-a="mlogin"><b>Misafir: hesap aç</b></button>';
+    m.querySelectorAll('[data-a="mprofile"],[data-a="mlogout"]').forEach(b => { b.hidden = !CUR; });
+    m.querySelector('[role="menuitem"]:not([hidden])').focus();
   }
 }
 $('acct').setAttribute('aria-haspopup', 'menu'); $('acct').setAttribute('aria-controls', 'acctmenu'); $('acct').setAttribute('aria-expanded', 'false');
 document.addEventListener('click', e => { if (!$('acctmenu').hidden && !e.target.closest('#acctmenu,#acct')) toggleMenu(false); });
 $('acctmenu').addEventListener('keydown', e => {
-  const items = [...$('acctmenu').querySelectorAll('[role="menuitem"]')], i = items.indexOf(document.activeElement);
+  const items = [...$('acctmenu').querySelectorAll('[role="menuitem"]:not([hidden])')], i = items.indexOf(document.activeElement);
   if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
   if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
   if (e.key === 'Escape') { toggleMenu(false); $('acct').focus(); }
@@ -45,7 +46,8 @@ function openSupport() {
 $('supcustom').addEventListener('input', e => { sup.custom = e.target.value.replace(/[^\d]/g, '').slice(0, 6); e.target.value = sup.custom; renderSupport(); });
 
 Object.assign(A, {
-  acct: () => CUR ? toggleMenu() : openAuth('in'),
+  acct: () => toggleMenu(),
+  mlogin: () => { toggleMenu(false); openAuth('up'); },
   mprofile: () => { toggleMenu(false); showProfile(true); },
   msupport: openSupport,
   mlogout: () => { toggleMenu(false); logout(); },

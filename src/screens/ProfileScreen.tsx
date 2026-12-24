@@ -32,6 +32,7 @@ export default function ProfileScreen() {
   const toast = useToast();
   const [tab, setTab] = useState<PTab>('visited');
   const [busy, setBusy] = useState(false);
+  const [cap, setCap] = useState(40); // uzun listeler parça parça çizilir
   if (!me) {
     // hesapsız: telefondaki işaretler + hesap açmanın getirdikleri
     const guestList = (ids: Set<string>) => [...ids].map((id) => byId(id)).filter(Boolean).slice(0, 30).map((p) => <PlaceRow key={p!.id} p={p!} onPress={() => push({ name: 'place', id: p!.id })} />);
@@ -91,9 +92,10 @@ export default function ProfileScreen() {
   }
 
   const tabs: [PTab, string, number][] = [['visited', t('Gittiklerim ({1})', num(visited.size)), 0], ['faved', t('Favorilerim ({1})', num(faved.size)), 0], ['posts', t('Yorumlarım ({1})', num(mine.length)), 0], ['sugg', t('Önerilerim ({1})', num(mySugg.length)), 0]];
+  const more = (n: number) => (n > cap ? <Btn small label={t('Daha fazla göster')} onPress={() => setCap((c) => c + 40)} style={{ marginTop: 10 }} /> : null);
   const placeList = (ids: Set<string>, empty: string) => {
     const ps = [...ids].map((id) => byId(id)).filter(Boolean);
-    return ps.length ? ps.map((p) => <PlaceRow key={p!.id} p={p!} onPress={() => push({ name: 'place', id: p!.id })} />) : <Text style={[b.fine, { textAlign: 'center' }]}>{t(empty)}</Text>;
+    return ps.length ? <>{ps.slice(0, cap).map((p) => <PlaceRow key={p!.id} p={p!} onPress={() => push({ name: 'place', id: p!.id })} />)}{more(ps.length)}</> : <Text style={[b.fine, { textAlign: 'center' }]}>{t(empty)}</Text>;
   };
 
   // profilde son gittiğin yerin fotoğrafı arka plana yayılır
@@ -159,9 +161,9 @@ export default function ProfileScreen() {
                     accessible accessibilityLabel={`${t(bd.name)}: ${t(bd.desc)} (${num(Math.min(c, n))}/${num(n)})`}>
                     <Text style={{ fontSize: 26, opacity: ok ? 1 : 0.35 }}>{bd.icon}</Text>
                     <Text style={{ fontSize: 12.5, fontWeight: '800', color: ok ? C.ink : C.muted, textAlign: 'center' }} numberOfLines={2}>{t(bd.name)}</Text>
-                    <Text style={{ fontSize: 11, color: C.muted, textAlign: 'center', marginTop: 2 }} numberOfLines={3}>{t(bd.desc)}</Text>
+                    <Text style={{ fontSize: 12, color: C.muted, textAlign: 'center', marginTop: 2 }} numberOfLines={3}>{t(bd.desc)}</Text>
                     {!ok && <FillBar pct={(100 * c) / n} h={4} style={{ alignSelf: 'stretch', marginTop: 5 }} />}
-                    <Text style={{ fontSize: 11, color: ok ? C.ok : C.muted, fontWeight: '700', marginTop: 3 }}>{ok ? `✓ ${t('Kazanıldı')}` : `${num(c)}/${num(n)}`}</Text>
+                    <Text style={{ fontSize: 12, color: ok ? C.ok : C.muted, fontWeight: '700', marginTop: 3 }}>{ok ? `✓ ${t('Kazanıldı')}` : `${num(c)}/${num(n)}`}</Text>
                   </View></Pop>
                 );
               })}
@@ -175,19 +177,19 @@ export default function ProfileScreen() {
         {tab === 'visited' && placeList(visited, 'Bir yerin kartındaki “Gittim mi?” düğmesiyle gittiğin yerleri işaretle.')}
         {tab === 'faved' && placeList(faved, 'Beğendiğin yerleri “Favori” düğmesiyle kaydet.')}
       </View>
-      {tab === 'posts' && (mine.length ? mine.map((x) => (
+      {tab === 'posts' && (mine.length ? <>{mine.slice(0, cap).map((x) => (
         <Pressable key={x.id} onPress={() => push({ name: 'place', id: x.pid, tab: 'rev' })} style={b.card}>
           <Text style={{ fontWeight: '800', color: C.ink }}>{byId(x.pid)?.n}</Text>
           <Stars value={x.rating} />
           {!!x.text && <Text style={{ color: C.ink, marginTop: 4 }}>{x.text}</Text>}
         </Pressable>
-      )) : <Text style={[b.fine, { textAlign: 'center' }]}>{t('Henüz yorum yazmadın.')}</Text>)}
+      ))}{more(mine.length)}</> : <Text style={[b.fine, { textAlign: 'center' }]}>{t('Henüz yorum yazmadın.')}</Text>)}
       {tab === 'sugg' && (mySugg.length ? mySugg.map((g) => (
         <View key={g.id} style={b.card}>
           <Text style={{ fontWeight: '800', color: C.ink }}>{g.n}</Text>
           <Text style={{ color: C.muted }}>{g.il}</Text>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 }}>
-            <Text style={{ fontWeight: '700', color: g.state === 'ok' ? C.ok : g.state === 'wait' ? C.star : C.danger }}>{t(STATUS_TXT[g.state])}</Text>
+            <Text style={{ fontWeight: '700', color: g.state === 'ok' ? C.ok : g.state === 'wait' ? C.warn : C.danger }}>{t(STATUS_TXT[g.state])}</Text>
             <Text style={{ color: C.muted }}>{t('{1}/{2} onay', num(g.ok), num(NEED))}</Text>
           </View>
         </View>

@@ -1,13 +1,13 @@
-/* ===== aşama 12: yeni logo (konum iğnesi + ay-yıldız), açılış animasyonu, arka plansız "atom" yükleme animasyonu ===== */
-const BRAND = { bg: '#1E1A1A', pin: '#E0453A', em: '#FFF6EE' };
+/* ===== aşama 12: logo (konum iğnesi içinde lale), açılış animasyonu, arka plansız "atom" yükleme animasyonu ===== */
 const CRES_D = R => { const r = R * 0.8, d = R * 0.5, x = (R * R - r * r + d * d) / (2 * d), y = Math.sqrt(R * R - x * x); return `M${x.toFixed(3)},${(-y).toFixed(3)} A${R},${R} 0 1 0 ${x.toFixed(3)},${y.toFixed(3)} A${r},${r} 0 1 1 ${x.toFixed(3)},${(-y).toFixed(3)}Z`; };
 const STAR_D = R => { const p = []; for (let i = 0; i < 10; i++) { const a = Math.PI + i * Math.PI / 5, rr = i % 2 ? R * 0.4 : R; p.push((rr * Math.cos(a)).toFixed(3) + ',' + (rr * Math.sin(a)).toFixed(3)); } return 'M' + p.join('L') + 'Z'; };
-const PIN_D = 'M0,0 C-6,-8 -10,-12 -10,-18 A10,10 0 1 1 10,-18 C10,-12 6,-8 0,0Z', EM_R = 12.5 / 2.2;
-const logoPinSVG = h => `<svg width="${(h * 20.5 / 28).toFixed(1)}" height="${h}" viewBox="-10.25 -28.1 20.5 28.2" aria-hidden="true"><path d="${PIN_D}" fill="${BRAND.pin}"/><g fill="${BRAND.em}"><path transform="translate(${(-EM_R * 0.16).toFixed(3)},-18)" d="${CRES_D(EM_R)}"/><path transform="translate(${(EM_R * 0.6).toFixed(3)},-18)" d="${STAR_D(EM_R * 0.37)}"/></g></svg>`;
+const LOGO_IN = i => `<defs><linearGradient id="${i}p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22505E"/><stop offset="1" stop-color="#0F2A32"/></linearGradient><linearGradient id="${i}r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2545E"/><stop offset="1" stop-color="#C81F33"/></linearGradient><clipPath id="${i}c"><path d="M50 95 C46.00 85.00 31.30 76.33 21.81 50.26 A30 30 0 1 1 78.19 50.26 C68.70 76.33 54.00 85.00 50 95Z"/></clipPath></defs><path d="M50 95 C46.00 85.00 31.30 76.33 21.81 50.26 A30 30 0 1 1 78.19 50.26 C68.70 76.33 54.00 85.00 50 95Z" fill="url(#${i}p)" stroke="url(#${i}p)" stroke-width="3.2" stroke-linejoin="round"/><path d="M-5 76.5 C15 67.5 35 65.5 50 67 C66 68.5 84 72.5 105 80.5 L105 110 L-5 110Z" fill="#2F7D47" clip-path="url(#${i}c)"/><g transform="translate(50 37) scale(.62) translate(-50 -40)"><g fill="#72C27E"><path d="M48.9 64 C48.7 74 49.2 83 50 91 C50.8 83 51.3 74 51.1 64Z"/><path d="M49.6 90 C40.5 88 33 81.5 30.2 70.5 C29.4 67 29.2 63.5 29.6 60 C33.6 68 40 76 49.6 82Z"/><path d="M49.6 90 C40.5 88 33 81.5 30.2 70.5 C29.4 67 29.2 63.5 29.6 60 C33.6 68 40 76 49.6 82Z" transform="translate(100 0) scale(-1 1)"/></g><g fill="#A81F30"><path d="M50 66 C40 66 32.6 60.5 30.6 51 C29 43.5 29.6 35 27 26.5 C32.5 30 37.5 36 41.5 43 C44.5 48.5 47.5 54 50 58Z"/><path d="M50 66 C40 66 32.6 60.5 30.6 51 C29 43.5 29.6 35 27 26.5 C32.5 30 37.5 36 41.5 43 C44.5 48.5 47.5 54 50 58Z" transform="translate(100 0) scale(-1 1)"/></g><path d="M50 12 C56.8 21 60.6 32.5 60 44 C59.4 53.5 55.8 60 50 64 C44.2 60 40.6 53.5 40 44 C39.4 32.5 43.2 21 50 12Z" fill="url(#${i}r)" stroke="#14313A" stroke-width="2.2"/></g>`;
+let logoN = 0;
+const logoPinSVG = h => `<svg width="${h}" height="${h}" viewBox="0 0 100 100" aria-hidden="true">${LOGO_IN('lg' + logoN++)}</svg>`;
 
 /* --- sekme simgesi --- */
 (function favicon() {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="${BRAND.bg}"/><g transform="translate(50,88) scale(2.55)"><path d="${PIN_D}" fill="${BRAND.pin}"/><g fill="${BRAND.em}"><path transform="translate(${(-EM_R * 0.16).toFixed(3)},-18)" d="${CRES_D(EM_R)}"/><path transform="translate(${(EM_R * 0.6).toFixed(3)},-18)" d="${STAR_D(EM_R * 0.37)}"/></g></g></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#FBF6EA"/><g transform="translate(50 50) scale(.86) translate(-50 -49.5)">${LOGO_IN('f')}</g></svg>`;
   const href = 'data:image/svg+xml,' + encodeURIComponent(svg);
   for (const rel of ['icon', 'apple-touch-icon']) { let l = document.querySelector(`link[rel="${rel}"]`); if (!l) { l = document.createElement('link'); l.rel = rel; document.head.appendChild(l); } l.href = href; }
 })();
@@ -28,7 +28,7 @@ const logoPinSVG = h => `<svg width="${(h * 20.5 / 28).toFixed(1)}" height="${h}
 })();
 
 /* giriş penceresindeki küçük logo */
-document.querySelectorAll('.wlogo').forEach(el => { el.innerHTML = logoPinSVG(34); });
+document.querySelectorAll('.wlogo').forEach(el => { el.innerHTML = logoPinSVG(52); });
 
 /* --- yükleme: yandan görülen atom, hilal ve yıldızlar yörüngede döner ve yaylanarak esner; arkasında kart yok --- */
 const ATOM = [

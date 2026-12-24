@@ -98,7 +98,7 @@ $('acctmenu').querySelector('[data-a="mprivacy"]').insertAdjacentHTML('afterend'
   let k = null; try { k = new URLSearchParams(location.search).get('sayfa'); } catch (_) { }
   if (!LEGAL_KINDS.includes(k)) return;
   PUBHOLD = true;
-  const go = () => { try { if (adlg.open && !CUR) adlg.close(); } catch (_) { } A.legal(k); };
+  const go = () => { A.legal(k); };
   setTimeout(go, 300);
   // satıcı bilgileri gelince sayfayı tazele
   let n = 0; const re = () => { if (k === 'gizlilik') return; if (SELLER.name || n++ > 20) { const d = $('pubdlg'); if (d && d.open) d.querySelector('.legal').innerHTML = legalHTML(k); return; } setTimeout(re, 500); }; setTimeout(re, 1500);

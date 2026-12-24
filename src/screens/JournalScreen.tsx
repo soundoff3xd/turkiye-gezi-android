@@ -131,7 +131,7 @@ export default function JournalScreen({ id }: { id: string }) {
               <Text style={{ color: C.ink, fontWeight: '700' }}>{t('Bağlantıyla paylaş')}</Text>
               <Text style={{ color: C.muted, fontSize: 12.5 }}>{j.shared ? t('Bağlantıyı bilen herkes günlüğünü görebilir.') : t('Şu an yalnızca sen görüyorsun.')}</Text>
             </View>
-            <Switch value={j.shared} onValueChange={setShared} trackColor={{ true: C.accent }} />
+            <Switch value={j.shared} onValueChange={setShared} trackColor={{ true: C.accent }} accessibilityLabel={t('Bağlantıyla paylaş')} />
           </View>
         )}
         {own && <Expenses journalId={j.id} />}
@@ -213,7 +213,7 @@ function AddEntry({ open, journalId, onClose, onDone }: { open: boolean; journal
             {place ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
                 <PlaceThumb p={place} size={40} /><Text style={{ flex: 1, color: C.ink, fontWeight: '800' }} numberOfLines={1}>{place.n}</Text>
-                <Pressable onPress={() => setPlace(null)} hitSlop={8}><Text style={{ color: C.muted }}>✕</Text></Pressable>
+                <Pressable onPress={() => setPlace(null)} hitSlop={16} accessibilityLabel={t('Kaldır')}><Text style={{ color: C.muted }}>✕</Text></Pressable>
               </View>
             ) : (
               <>
@@ -223,7 +223,7 @@ function AddEntry({ open, journalId, onClose, onDone }: { open: boolean; journal
               </>
             )}
             <Text style={[b.boxH, { marginTop: 12 }]}>{t('Gün (YYYY-AA-GG)')}</Text>
-            <TextInput value={day} onChangeText={setDay} maxLength={10} keyboardType="numbers-and-punctuation" style={[s.input, !okDay && { borderColor: C.danger }]} />
+            <TextInput value={day} onChangeText={setDay} maxLength={10} accessibilityLabel={t('Gün (YYYY-AA-GG)')} placeholder="2026-05-19" placeholderTextColor={C.muted} keyboardType="numbers-and-punctuation" style={[s.input, !okDay && { borderColor: C.danger }]} />
             <Text style={[b.boxH, { marginTop: 12 }]}>{t('Not')}</Text>
             <TextInput value={note} onChangeText={setNote} multiline maxLength={1000} textAlignVertical="top" placeholder={t('Neler yaşadın? Ne yedin, kimle tanıştın?')} placeholderTextColor={C.muted} style={[s.input, { minHeight: 90, paddingTop: 10 }]} />
             {img ? <FadeImage source={{ uri: img.uri }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: R.sm, marginTop: 10 }} /> : null}

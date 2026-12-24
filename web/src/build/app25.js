@@ -89,7 +89,7 @@ document.addEventListener('submit', async ev => {
 Object.assign(A, {
   mjournal: () => { toggleMenu(false); if (!CUR) { openAuth('in'); return; } if (!needOnline()) return; JR.list = null; showX('journals'); loadJournals(); },
   jopen: v => { if (!isUUID(v)) return; showX('journal', v, 'journals'); loadJournal(v); },
-  jplace: v => { const d = document.getElementById('jpubdlg'); if (d && d.open) { if (!CUR) return; d.close(); JPUB = null; } if (byId(v)) { hideX(); select(v); } },
+  jplace: v => { const d = document.getElementById('jpubdlg'); if (d && d.open) { d.close(); JPUB = null; } if (byId(v)) { hideX(); select(v); } },
   jshared: async () => {
     const j = JR.cur; if (!j) return;
     const { error } = await sb.from('journals').update({ shared: !j.shared }).eq('id', j.id);
@@ -146,7 +146,7 @@ A.jpclose = () => {
     if (!sb && n++ < 20) { setTimeout(go, 500); return; }
     if (!sb) return;
     track('act:open_link');
-    if (CUR) { showX('journal', id); loadJournal(id); } else { JPUB = id; if (adlg.open) showJPub(id); }
+    if (CUR) { showX('journal', id); loadJournal(id); } else { JPUB = id; showJPub(id); }
     try { history.replaceState(null, '', location.pathname); } catch (_) { }
   };
   setTimeout(go, 700);

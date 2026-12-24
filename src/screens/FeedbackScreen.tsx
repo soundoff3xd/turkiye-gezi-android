@@ -176,7 +176,7 @@ export function ModScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: C.screen }}>
-      <Header onBack={pop} title={t('Moderatör paneli')} right={<Pressable onPress={() => { load(); if (tab === 'stat') loadUsage(); }} hitSlop={8}><Text style={{ color: C.accent, fontWeight: '800' }}>↻</Text></Pressable>} />
+      <Header onBack={pop} title={t('Moderatör paneli')} right={<Pressable onPress={() => { load(); if (tab === 'stat') loadUsage(); }} hitSlop={14} accessibilityLabel={t('Yenile')}><Text style={{ color: C.accent, fontWeight: '800' }}>↻</Text></Pressable>} />
       <TabsBar items={TABS as any} value={tab} onChange={setTab as any} style={{ paddingHorizontal: 12 }} />
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: insets.bottom + 30 }}>
         {tab === 'fb' && (
@@ -253,7 +253,7 @@ export function ModScreen() {
                     {!!x.stack && (
                       <Pressable onPress={() => setOpenStack(openStack === x.id ? null : x.id)} accessibilityRole="button">
                         <Text style={{ color: C.link, fontWeight: '700', marginTop: 6 }}>{openStack === x.id ? t('Ayrıntıyı gizle') : t('Ayrıntıyı göster')}</Text>
-                        {openStack === x.id && <Text style={{ color: C.ink, fontSize: 11.5, fontFamily: 'monospace', marginTop: 6 }}>{x.stack.slice(0, 3000)}</Text>}
+                        {openStack === x.id && <Text style={{ color: C.ink, fontSize: 12, fontFamily: 'monospace', marginTop: 6 }}>{x.stack.slice(0, 3000)}</Text>}
                       </Pressable>
                     )}
                     <Btn small label={t('Sil')} onPress={() => delCrash(x)} style={{ marginTop: 8, alignSelf: 'flex-start' }} />

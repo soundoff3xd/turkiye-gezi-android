@@ -73,8 +73,8 @@ export default function PaintScreen() {
             ))}
           </Svg>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 }}>
-            <Text style={{ color: C.muted, fontSize: 11 }}>{t('Türkiye Gezi Rehberi')}</Text>
-            <Text style={{ color: C.muted, fontSize: 10 }}>© OpenStreetMap</Text>
+            <Text style={{ color: C.muted, fontSize: 12 }}>{t('Türkiye Gezi Rehberi')}</Text>
+            <Text style={{ color: C.muted, fontSize: 12 }}>© OpenStreetMap</Text>
           </View>
         </View>
         {pick ? (

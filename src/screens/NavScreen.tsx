@@ -259,7 +259,7 @@ export default function NavScreen({ stops: initStops, mode, avoid = [] }: { stop
             <>
               <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Text style={[s.brkT, { flex: 1 }]}>{t('İleride mola yerleri')}</Text>
-                <Pressable onPress={() => setBrk(null)} hitSlop={10}><Text style={{ color: C.muted, fontSize: 18, fontWeight: '800' }}>✕</Text></Pressable>
+                <Pressable onPress={() => setBrk(null)} hitSlop={14} accessibilityLabel={t('Kapat')}><Text style={{ color: C.muted, fontSize: 18, fontWeight: '800' }}>✕</Text></Pressable>
               </View>
               {!brItems ? <Loader style={{ marginTop: 10 }} /> : !brItems.length ? <Text style={{ color: C.muted, marginTop: 8 }}>{t('Önümüzdeki 45 km içinde bulunamadı.')}</Text> : brItems.map((a) => (
                 <Pressable key={`${a.lat},${a.lng}`} onPress={() => addBreak(a)} style={s.brkRow}>
@@ -386,5 +386,5 @@ const s = StyleSheet.create({
   brkT: { color: C.ink, fontWeight: '800', fontSize: 15.5, lineHeight: 21 },
   brkBtn: { flex: 1, borderRadius: R.pill, paddingVertical: 10, alignItems: 'center', backgroundColor: C.bg },
   brkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, borderTopWidth: 1, borderTopColor: C.line },
-  end: { backgroundColor: C.danger, borderRadius: R.pill, paddingHorizontal: 18, height: 46, justifyContent: 'center' },
+  end: { backgroundColor: '#B3261E', borderRadius: R.pill, paddingHorizontal: 18, height: 46, justifyContent: 'center' },
 });

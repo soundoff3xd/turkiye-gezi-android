@@ -32,7 +32,8 @@ function persist() {
 function loadUser(a) {
   CUR = { name: a.name, email: a.email, created: a.created, av: a.avatar || null };
   if (a.avatar) AV[a.email] = a.avatar;
-  S.visited = new Set(a.visited || []); S.faved = new Set(a.faved || []);
+  const gm = guestGet(); guestClear(); // hesapsızken işaretlenenler hesaba geçer
+  S.visited = new Set([...(a.visited || []), ...gm.vs]); S.faved = new Set([...(a.faved || []), ...gm.fs]);
   S.posts = S.posts.filter(p => p.sample || p.uid === a.email);
   (a.posts || []).forEach(p => { if (!S.posts.some(x => x.id === p.id)) S.posts.push({ ...p, author: a.name, uid: a.email, media: null, likes: 0, replies: [], ago: new Date(p.at).toLocaleDateString(), sample: false }); });
   store.set('gezi-session', a.email);
@@ -52,7 +53,7 @@ function refreshAll() {
 function renderAcct() {
   const b = $('acct');
   b.innerHTML = CUR ? (CUR.av ? `<img src="${esc(CUR.av)}" alt="">` : `<span>${esc(CUR.name[0].toUpperCase())}</span>`) : '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-  b.setAttribute('aria-label', CUR ? 'Profilim' : 'Giriş yap veya üye ol');
+  b.setAttribute('aria-label', 'Hesap menüsü');
   b.classList.toggle('in', !!CUR);
 }
 function requireAuth(fn, why) {
@@ -64,7 +65,7 @@ function requireAuth(fn, why) {
 const adlg = $('auth');
 let AMODE = 'in';
 function openAuth(mode, why) {
-  const g = !CUR && !why && GATE; adlg.classList.toggle('gate', g); $('welcome').hidden = !g;
+  adlg.classList.remove('gate'); $('welcome').hidden = true;
   AMODE = mode; $('aerr').textContent = ''; $('awhy').textContent = why || '';
   $('awhy').hidden = !why; renderAuth();
   adlg.showModal ? adlg.showModal() : adlg.setAttribute('open', '');
@@ -76,11 +77,22 @@ function renderAuth() {
   $('ago').textContent = AMODE === 'up' ? 'Üye ol' : 'Giriş yap';
   $('apass').setAttribute('autocomplete', AMODE === 'up' ? 'new-password' : 'current-password');
 }
-let GATE = true;
-const closeAuth = () => { if (!CUR) return; adlg.classList.remove('gate'); adlg.close ? adlg.close() : adlg.removeAttribute('open'); };
-function gate() { AFTER = null; S.sel = null; openAuth('up'); }
-adlg.addEventListener('cancel', e => { if (!CUR) e.preventDefault(); });
-adlg.addEventListener('close', () => { if (!CUR) setTimeout(gate, 0); });
+const closeAuth = () => { adlg.classList.remove('gate'); adlg.close ? adlg.close() : adlg.removeAttribute('open'); };
+/* Site hesapsız da gezilir: harita, liste, rota, Gittim ve Favori bu tarayıcıda çalışır; yorum, fotoğraf ve
+   ortak işlerde giriş penceresi açılır (requireAuth). gate = "oturum yok" durumuna geçiş. */
+const GUEST_MINE = 'gezi-guest-mine';
+const guestGet = () => { const g = store.get(GUEST_MINE, null) || {}; return { vs: Array.isArray(g.vs) ? g.vs : [], fs: Array.isArray(g.fs) ? g.fs : [] }; };
+const guestSave = () => store.set(GUEST_MINE, { vs: [...S.visited], fs: [...S.faved] });
+const guestClear = () => { try { localStorage.removeItem(GUEST_MINE); } catch (_) { } };
+function loadGuest() { const g = guestGet(); S.visited = new Set(g.vs); S.faved = new Set(g.fs); }
+function guestMark(kind) {
+  const set = kind === 'visit' ? S.visited : S.faved, id = S.sel; if (!id) return;
+  const on = !set.has(id); on ? set.add(id) : set.delete(id);
+  guestSave(); renderDetail(); renderList();
+  if (on) toast(kind === 'visit' ? 'Gittiğin yerlere eklendi' : 'Favorilere eklendi');
+}
+function gate() { AFTER = null; loadGuest(); refreshAll(); }
+adlg.addEventListener('close', () => { if (!CUR) AFTER = null; });
 $('aform').addEventListener('submit', async e => {
   e.preventDefault();
   const email = $('aemail').value.trim().toLowerCase(), pw = $('apass').value, name = $('aname').value.trim();
@@ -147,7 +159,8 @@ function renderProfile() {
 }
 
 /* mevcut işlemleri girişe bağla, yazar adını hesap adından al */
-['visit', 'fav', 'compose', 'like', 'send', 'sugg', 'vok', 'vbad'].forEach(k => {
+['visit', 'fav'].forEach(k => { const f = A[k]; A[k] = v => { if (!CUR) return guestMark(k); f(v); persist(); if (!$('profv').hidden) renderProfile(); }; });
+['compose', 'like', 'send', 'sugg', 'vok', 'vbad'].forEach(k => {
   const f = A[k]; A[k] = v => requireAuth(() => { f(v); persist(); if (!$('profv').hidden) renderProfile(); });
 });
 $('cform').addEventListener('submit', () => {
@@ -167,7 +180,7 @@ A.vok = v => requireAuth(() => {
 Object.assign(A, {
   acct: () => CUR ? showProfile(true) : openAuth('in'),
   amode: v => { AMODE = v; $('aerr').textContent = ''; renderAuth(); },
-  aclose: () => { AFTER = null; if (CUR) closeAuth(); },
+  aclose: () => { AFTER = null; closeAuth(); },
   demo: demoLogin,
   profback: () => { showProfile(false); renderList(); },
   ptab: v => { S.ptab = v; renderProfile(); },

@@ -203,7 +203,7 @@ export default function RouteScreen({ id, ids, stops: initStops, mode: initMode,
         </Pop>
         <Pressable onPress={share} style={s.fab} accessibilityRole="button" accessibilityLabel={t('Rotayı paylaş')}><Text style={[s.fabT, { fontSize: 19 }]}>↗</Text></Pressable>
       </View>
-      <CompassBtn bearing={bearing} onPress={() => { cam.current?.easeTo({ bearing: 0, duration: 450 }); setBearing(0); }} style={{ position: 'absolute', right: 14, top: insets.top + 66 }} />
+      <CompassBtn bearing={bearing} onPress={() => { cam.current?.setStop({ bearing: 0, duration: 450, easing: 'ease' }); setBearing(0); }} style={{ position: 'absolute', right: 14, top: insets.top + 66 }} />
       <Sheet snaps={[Math.round(208 + insets.bottom), Math.round(height * 0.5), Math.round(height * 0.88)]} initial={1}
         header={
           <View style={{ paddingHorizontal: 16 }}>
@@ -423,7 +423,7 @@ const s = StyleSheet.create({
   seg: { flexDirection: 'row', backgroundColor: C.surface, borderRadius: 18, padding: 3, borderWidth: 1, borderColor: C.chipLine, height: 60 },
   segOn: { position: 'absolute', top: 3, bottom: 3, left: 0, borderRadius: 15, backgroundColor: C.accent },
   segItem: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 1 },
-  segTxt: { fontSize: 11.5, fontWeight: '800', color: C.muted },
+  segTxt: { fontSize: 12, fontWeight: '800', color: C.muted },
   foot: { flexDirection: 'row', gap: 8, alignItems: 'center', paddingHorizontal: 12, paddingTop: 10, paddingBottom: 14, backgroundColor: C.bg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.chipLine },
   gbtn: { width: 50, height: 46, borderRadius: 23, borderWidth: 1.5, borderColor: C.chipLine, alignItems: 'center', justifyContent: 'center' },
   stopRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 9, borderBottomWidth: 1, borderBottomColor: C.line },

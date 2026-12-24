@@ -69,7 +69,7 @@ export function HoursBox({ p }: { p: Place }) {
   if (!oh) return null;
   const st = openState(oh);
   const s = st ? stateText(st, t, (d) => t(DAY_NAMES[d])) : null;
-  const col = !s ? C.muted : s.tone === 'ok' ? '#1E8E3E' : s.tone === 'warn' ? '#C77700' : C.danger;
+  const col = !s ? C.muted : s.tone === 'ok' ? C.ok : s.tone === 'warn' ? C.warn : C.danger;
   return (
     <View style={b.box}>
       <Text style={b.boxH}>{`🕒 ${t('Açılış saatleri')}`}</Text>
@@ -102,11 +102,11 @@ export function MosqueBox({ p }: { p: Place }) {
       <Text style={{ color: head.col, fontWeight: '800', fontSize: 16 }}>{head.txt}</Text>
       <Text style={[b.boxT, { marginTop: 6 }]}>{`${t('Bugün uygun aralıklar')}: ${open.map(([a, bb]) => `${hhmm(a)}–${hhmm(bb)}`).join(', ')}`}</Text>
       {open.length > 0 && <Text style={[b.boxT, { marginTop: 6 }]}>{`🌿 ${t('En sakin zaman: {1}–{2}. Tur grupları öğleye doğru artar; öğleden sonra ikindiden önceki saatler de görece rahattır.', hhmm(open[0][0]), hhmm(Math.min(open[0][1], open[0][0] + 120)))}`}</Text>}
-      {m.state === 'open' && m.nextPrayer && m.nextPrayer[0] - m.min <= 45 && <Text style={[b.boxT, { marginTop: 6, color: '#B26A00', fontWeight: '700' }]}>{`⏳ ${t('{1} {2} dakika sonra başlıyor; içeride kısa kalmayı planla.', t(m.nextPrayer[2]), m.nextPrayer[0] - m.min)}`}</Text>}
+      {m.state === 'open' && m.nextPrayer && m.nextPrayer[0] - m.min <= 45 && <Text style={[b.boxT, { marginTop: 6, color: C.warn, fontWeight: '700' }]}>{`⏳ ${t('{1} {2} dakika sonra başlıyor; içeride kısa kalmayı planla.', t(m.nextPrayer[2]), m.nextPrayer[0] - m.min)}`}</Text>}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 }}>
         {times.map(([n, v]) => (
           <View key={n} style={{ backgroundColor: C.bg, borderRadius: R.sm, paddingHorizontal: 9, paddingVertical: 5, alignItems: 'center', minWidth: 62 }}>
-            <Text style={{ color: C.muted, fontSize: 11.5, fontWeight: '700' }}>{t(n)}</Text>
+            <Text style={{ color: C.muted, fontSize: 12, fontWeight: '700' }}>{t(n)}</Text>
             <Text style={{ color: C.ink, fontWeight: '800' }}>{hhmm(v)}</Text>
           </View>
         ))}

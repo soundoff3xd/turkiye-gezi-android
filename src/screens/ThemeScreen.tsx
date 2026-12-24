@@ -138,7 +138,7 @@ export default function ThemeScreen() {
         </View>
         <View style={[b.box, { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }]}>
           <View style={{ flex: 1 }}><Text style={{ color: C.ink, fontWeight: '700' }}>{t('Degrade arka plan')}</Text><Text style={{ color: C.muted, fontSize: 12.5 }}>{t('Arka plan tonundan vurgu rengine geçiş')}</Text></View>
-          <Switch value={!!(custom && cfg.grad)} onValueChange={(v) => toCustom({ grad: v, tint: cfg.tint || ((cfg.base || 'light') === 'dark' ? TINTS[8] : TINTS[3]) })} trackColor={{ true: C.accent }} />
+          <Switch value={!!(custom && cfg.grad)} onValueChange={(v) => toCustom({ grad: v, tint: cfg.tint || ((cfg.base || 'light') === 'dark' ? TINTS[8] : TINTS[3]) })} trackColor={{ true: C.accent }} accessibilityLabel={t('Degrade arka plan')} />
         </View>
 
         {/* degrade yoğunluğu: degradeli temalarda ve "Degrade arka plan" açıkken */}
@@ -242,6 +242,6 @@ export default function ThemeScreen() {
 const th = StyleSheet.create({
   tile: { width: 92, height: 92, borderRadius: R.md, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', gap: 4, borderWidth: 2, borderColor: C.line, backgroundColor: C.surface },
   on: { borderColor: C.accent, borderWidth: 3 },
-  lbl: { color: C.ink, fontWeight: '700', fontSize: 11.5, textAlign: 'center', paddingHorizontal: 4 },
+  lbl: { color: C.ink, fontWeight: '700', fontSize: 12, textAlign: 'center', paddingHorizontal: 4 },
   lblOn: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingVertical: 4, color: '#FFFFFF', backgroundColor: 'rgba(0,0,0,0.5)' },
 });

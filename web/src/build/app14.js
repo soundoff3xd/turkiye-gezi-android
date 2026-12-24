@@ -55,7 +55,7 @@ function finishOnb(xs) {
   prefs.interests = xs; prefs.done = true;
   prefs.start = xs.includes('foto') ? 'photos' : xs.length ? 'foryou' : '';
   closeOnb(); renderChips(); renderList();
-  if (!CUR) baseGate(); else applyStart();
+  applyStart();
 }
 function applyStart() {
   const st = prefs.start; if (!st) return;
@@ -65,10 +65,12 @@ function applyStart() {
 }
 
 /* giriş kapısından önce ilk açılış penceresi */
+// paylaşılan bağlantıyla gelen (plan, yer, günlük, ortak liste, yasal sayfa) önce içeriği görür; karşılama sonraki ziyarette sorulur
+const DEEPLINK = /[?&](gezi|yer|gunluk|ortak|sayfa)=/.test(location.search);
 const baseGate = gate;
-gate = function () { if (!prefs.done) { openOnb('first'); return; } baseGate(); };
+gate = function () { baseGate(); if (!prefs.done && !DEEPLINK && !odl.open) openOnb('first'); };
 const baseRefresh14 = refreshAll;
-refreshAll = function () { baseRefresh14(); if (CUR && prefs.done && prefs.start) setTimeout(applyStart, 0); };
+refreshAll = function () { baseRefresh14(); if (prefs.done && prefs.start) setTimeout(applyStart, 0); };
 
 /* "Senin için" filtresi ve kutucuğu */
 const baseMatch14 = matchPlace;
@@ -104,7 +106,6 @@ Object.assign(A, {
 });
 
 /* ilk ziyaret: (giriş yapmış olsa bile) bir kez sor */
-if (!prefs.done) setTimeout(() => {
-  if (adlg.open) { adlg.classList.remove('gate'); adlg.close ? adlg.close() : adlg.removeAttribute('open'); }
-  if (!prefs.done) openOnb('first');
+if (!prefs.done && !DEEPLINK) setTimeout(() => {
+  if (!prefs.done && !odl.open) openOnb('first');
 }, 0);
